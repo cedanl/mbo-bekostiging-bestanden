@@ -1,5 +1,7 @@
 # mbo-bekostiging-bestanden
 
+> Onderdeel van de projectpagina [Sectorale informatievoorziening](https://github.com/cedanl/sectorale-informatievoorziening).
+
 Leest DUO MBO-bekostigingsbestanden in en zet ze om naar schone, onderzoeksklare data.
 
 <video src="https://github.com/user-attachments/assets/ec17d64d-0e60-4cd6-8304-1adc92f10a91" controls width="100%"></video>
