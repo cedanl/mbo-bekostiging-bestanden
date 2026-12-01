@@ -191,3 +191,44 @@ def test_indicatoren_draaien_zonder_teldatumrij(ster_lege_teldatum):
         assert isinstance(rendement(jaren, indicator), pl.DataFrame)
     assert isinstance(entree_indicatoren(jaren), pl.DataFrame)
     assert ingeschreven_na_peildatum(ster["fact_inschrijving"], [2025]) >= 0
+
+
+# ---------------------------------------------------------------------------
+# TBG-i bij een definitieve TBG (#454)
+# ---------------------------------------------------------------------------
+# De fixture van #445 met status D: DUO levert DatumUitschrijvingGepland en
+# DatumEindGepland dan als xsi:nil. Vóór #454 waren dat lege verplichte velden
+# en dus status fail. Inschrijving 003 houdt zijn lege <Teldatum>.
+
+DEFINITIEF = Path("tests/fixtures/tbgi_definitief/TBGI_25LX_2027_20251124.XML")
+
+
+@pytest.fixture(scope="module")
+def prepared_definitief(tmp_path_factory) -> tuple[Path, dict[str, pl.DataFrame]]:
+    doel = tmp_path_factory.mktemp("prepared") / "levering"
+    return doel, run_tbgi_pipeline(DEFINITIEF, doel)
+
+
+def test_definitief_zonder_geplande_datums_publiceert_met_status_pass(
+    prepared_definitief,
+):
+    doel, _ = prepared_definitief
+    rapport = json.loads((doel / "quality.json").read_text(encoding="utf-8"))
+    assert rapport["status"] == "pass"
+    assert rapport["errors"] == rapport["warnings"] == []
+    assert rapport["domeinafwijkingen"] == {}
+
+
+def test_definitief_houdt_bpv_zonder_geplande_einddatum(prepared_definitief):
+    _, frames = prepared_definitief
+    assert frames["Inschrijving"]["DatumUitschrijvingGepland"].null_count() == 2
+    bpv = frames["BekostigingsrelevanteBPV"]
+    assert bpv.height == 1
+    assert bpv["DatumEindGepland"].to_list() == [None]
+    assert frames["Teldatum"].height == 1
+
+
+def test_ster_bouwt_uit_definitieve_tbgi(prepared_definitief, tmp_path):
+    ster = run_star([prepared_definitief[0]], tmp_path)
+    assert lees_status(tmp_path / "quality.json") == ("pass", 0)
+    assert ster["fact_inschrijving"].height == 2
