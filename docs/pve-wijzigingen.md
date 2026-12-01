@@ -68,3 +68,9 @@ Teldatum over, net als lege BPV- en Signaal-elementen (#445); de inschrijving
 blijft bestaan. Alleen de eigen Teldatum-velden tellen: BRIN, persoon en
 inschrijvingvolgnummer erft de rij van de inschrijving. Een Teldatum met
 minstens één gevuld eigen veld blijft een rij.
+
+Een TBG-i die aansluit op een definitieve TBG levert `DatumUitschrijvingGepland`
+(Inschrijving) en `DatumEindGepland` (BekostigingsrelevanteBPV) in alle records
+als `xsi:nil`. Het PvE (§16.5) noemt beide velden verplicht. In TBG-i zijn ze
+daarom niet verplicht: een lege waarde is geen error (#454). In GRONDSLAG en RO
+blijven ze verplicht.

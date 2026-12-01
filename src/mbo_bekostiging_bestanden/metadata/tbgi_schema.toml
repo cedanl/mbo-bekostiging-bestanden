@@ -21,10 +21,9 @@ fields = [
     "DatumInschrijving", "DatumUitschrijvingGepland", "DatumUitschrijvingWerkelijk",
     "NiveauHoogstBekostigdeDiploma",
 ]
-verplichte_velden = [
-    "BRIN", "Inschrijvingvolgnummer", "DatumInschrijving",
-    "DatumUitschrijvingGepland",
-]
+# DatumUitschrijvingGepland is volgens het PvE verplicht, maar bij een
+# definitieve TBG levert DUO hem als xsi:nil (#454).
+verplichte_velden = ["BRIN", "Inschrijvingvolgnummer", "DatumInschrijving"]
 date_fields  = ["DatumInschrijving", "DatumUitschrijvingGepland", "DatumUitschrijvingWerkelijk"]
 int_fields   = []
 float_fields = []
@@ -72,9 +71,11 @@ fields = [
 ]
 # BRIN staat niet in de PvE-tabel van dit recordtype maar is structureel: leeg
 # wijst op een verschoven of afgeknipte regel (#320).
+# DatumEindGepland is volgens het PvE verplicht, maar bij een definitieve TBG
+# levert DUO hem als xsi:nil (#454).
 verplichte_velden = [
     "BRIN", "InschrijvingvolgnummerBPV", "Volgnummer", "Afsluitdatum", "DatumBegin",
-    "DatumEindGepland", "Opleidingcode",
+    "Opleidingcode",
 ]
 date_fields  = ["Teldatum", "Afsluitdatum", "DatumBegin", "DatumEindGepland", "DatumEindWerkelijk"]
 int_fields   = []
