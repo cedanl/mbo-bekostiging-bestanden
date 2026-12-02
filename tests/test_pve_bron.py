@@ -7,6 +7,7 @@ versie niet zelf herhalen, toetst ``test_pve_versie.py`` (#298).
 
 import hashlib
 import importlib.util
+import json
 from pathlib import Path
 
 import pytest
@@ -57,36 +58,87 @@ _VOORBLAD = ("4.8.3", "12-05-2026")
 
 def test_gelijke_versie_en_inhoud_is_geen_fout():
     bron = pve_bron()
-    fouten, meldingen = _upstream_module().beoordeel(
+    assert _upstream_module().beoordeel(
         _VOORBLAD, [], bron["sha256_volledig"], bron
-    )
-    assert (fouten, meldingen) == ([], [])
+    ) == ([], [], [])
 
 
-def test_gewijzigde_inhoud_op_dezelfde_versie_faalt():
+def test_gewijzigde_inhoud_op_dezelfde_versie_is_een_afwijking():
     """#368: DUO wijzigt de PDF zonder het versienummer te verhogen."""
     bron = pve_bron()
-    fouten, _ = _upstream_module().beoordeel(
+    fouten, afwijkingen, _ = _upstream_module().beoordeel(
         _VOORBLAD, [174, 175], bron["sha256_volledig"], bron
     )
-    assert len(fouten) == 1
-    assert "[174, 175]" in fouten[0]
+    assert fouten == []
+    assert len(afwijkingen) == 1
+    assert "[174, 175]" in afwijkingen[0]
 
 
-def test_andere_versie_faalt_zonder_paginavergelijking():
+def test_andere_versie_is_een_afwijking_zonder_paginavergelijking():
     bron = pve_bron()
-    fouten, _ = _upstream_module().beoordeel(("4.9.0", "01-01-2027"), [], "x", bron)
-    assert "4.9.0" in fouten[0]
+    fouten, afwijkingen, _ = _upstream_module().beoordeel(
+        ("4.9.0", "01-01-2027"), [], "x", bron
+    )
+    assert fouten == []
+    assert "4.9.0" in afwijkingen[0]
 
 
 def test_andere_hash_bij_gelijke_inhoud_is_alleen_een_melding():
-    fouten, meldingen = _upstream_module().beoordeel(
+    fouten, afwijkingen, meldingen = _upstream_module().beoordeel(
         _VOORBLAD, [], "afwijkend", pve_bron()
     )
-    assert fouten == []
+    assert fouten == afwijkingen == []
     assert "inhoud is gelijk" in meldingen[0]
 
 
-def test_geen_versie_op_het_voorblad_faalt():
-    fouten, _ = _upstream_module().beoordeel(None, [], "x", pve_bron())
+def test_geen_versie_op_het_voorblad_is_een_fout_geen_afwijking():
+    fouten, afwijkingen, _ = _upstream_module().beoordeel(None, [], "x", pve_bron())
     assert fouten
+    assert afwijkingen == []
+
+
+def test_issuetekst_volgt_het_voorbeeld_458():
+    module = _upstream_module()
+    bron = pve_bron()
+    tekst = module.issue_tekst(
+        ("4.9.1", "01-10-2026"), ["DUO publiceert PvE 4.9.1."], [], bron
+    )
+    assert tekst["titel"] == (
+        "tech: PvE 4.9.1 (DUO, 01-10-2026) verwerken of bewust overslaan; "
+        f"de schema's zijn gebaseerd op {bron['versie']}"
+    )
+    for kop in (
+        "## Probleem",
+        "## Bewijs",
+        "## Wat moet gebeuren",
+        "## Acceptatiecriteria",
+    ):
+        assert kop in tekst["body"]
+    assert "DUO publiceert PvE 4.9.1." in tekst["body"]
+    assert "\n4. De tests" in tekst["body"]
+
+
+def test_main_geeft_eigen_exitcode_voor_afwijking(monkeypatch, tmp_path):
+    module = _upstream_module()
+    tekst = {"titel": "t", "body": "b"}
+    monkeypatch.setattr(module, "controleer", lambda: (module.EXIT_AFWIJKING, tekst))
+    pad = tmp_path / "issue.json"
+    assert module.main(["--json", str(pad)]) == 3
+    assert json.loads(pad.read_text()) == tekst
+
+
+def test_main_laat_een_kapotte_check_rood_met_exit_1(monkeypatch, capsys):
+    module = _upstream_module()
+
+    def stuk():
+        raise OSError("netwerk weg")
+
+    monkeypatch.setattr(module, "controleer", stuk)
+    assert module.main([]) == 1
+    assert "netwerk weg" in capsys.readouterr().err
+
+
+def test_main_geen_versie_is_exit_2(monkeypatch):
+    module = _upstream_module()
+    monkeypatch.setattr(module, "controleer", lambda: (module.EXIT_GEEN_VERSIE, None))
+    assert module.main([]) == 2

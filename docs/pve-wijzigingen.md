@@ -18,8 +18,11 @@ workflow; DUO kan de PDF opnieuw genereren.
 ## Een nieuwe versie verwerken
 
 1. De wekelijkse workflow `pve-upstream` (`scripts/controleer_pve_upstream.py`)
-   faalt als duo.nl een andere versie publiceert, of als de bestandsbeschrijvingen
-   inhoudelijk afwijken van de extractie terwijl de versie gelijk is (#368).
+   maakt een issue met label `pve-upstream` aan als duo.nl een andere versie
+   publiceert, of als de bestandsbeschrijvingen inhoudelijk afwijken van de
+   extractie terwijl de versie gelijk is (#368). Zolang dat issue open staat komt
+   er geen tweede (hooguit een controle-comment per week); sluit het na stap 5.
+   De run zelf wordt alleen rood als de check kapot is (netwerk, PDF).
 2. Vergelijk de bestandsbeschrijvingen per pagina en schrijf een nieuwe extractie:
 
     ```bash
