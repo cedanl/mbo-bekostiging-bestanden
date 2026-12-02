@@ -105,10 +105,12 @@ waarden = ["J", "N"]
 # niet in de beknopte PDF. Het patroon vangt verschoven waarden (een datum, een
 # code van een ander veld), niet een onbekende code met het juiste formaat.
 # Reden uitschrijving: AN2; echte leveringen hebben ook codes zonder voorloopnul.
+# De lijsten van deze twee staan in PvE §10.1.5.2 en in docs/waardenlijsten.md
+# ter informatie; bewust alleen een patroon (#468).
 [domein.reden_uitschrijving]
 patroon = '^[0-9]{1,2}$'
 
-# Leerroute: AN3 (§15.5.4); lijst "Leerroute" niet in de beknopte PDF.
+# Leerroute: AN3 (§15.5.4).
 [domein.leerroute]
 patroon = '^[0-9A-Z]{1,3}$'
 
