@@ -7,6 +7,19 @@
   `uv run ruff check .`, `uv run ty check` en `uv run --group docs zensical build --strict`.
 - Pas de demodata in `data/*/demo/` nooit aan; gebruik synthetische fixtures in `tests/`.
 
+## Diagrammen
+De docs-site laadt geen Mermaid-JavaScript (geen CDN, werkt offline). Diagrammen
+staan als Mermaid-bron in `docs/diagrammen/*.mmd`; de pagina's tonen de SVG ernaast.
+
+- Na een wijziging in een `.mmd`: `scripts/render-mermaid.sh`. Het script gebruikt
+  `npx` met de gepinde `@mermaid-js/mermaid-cli@12.2.0` en heeft dus Node en
+  Chromium/Chrome nodig (`PUPPETEER_EXECUTABLE_PATH` wijst naar een eigen Chrome).
+- Kleuren en lettertype (Npuls) staan in `docs/diagrammen/mermaid-config.json`.
+- Commit de SVG samen met de `.mmd`. Elke SVG bevat de SHA-256 van zijn bron;
+  `tests/test_docs_diagrammen.py` faalt als SVG en bron niet bij elkaar passen.
+- Een pagina neemt het diagram op als afbeelding met een Nederlandse alt-tekst:
+  `![Beschrijving van het diagram](../diagrammen/<naam>.svg)`.
+
 ## Releases
 Een release ontstaat alleen door een `v*`-tag op `main` te pushen:
 

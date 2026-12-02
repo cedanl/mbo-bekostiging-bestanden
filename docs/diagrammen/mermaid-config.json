@@ -1,0 +1,26 @@
+{
+  "theme": "base",
+  "htmlLabels": false,
+  "flowchart": {
+    "htmlLabels": false,
+    "curve": "basis",
+    "useMaxWidth": false,
+    "wrappingWidth": 180,
+    "nodeSpacing": 20,
+    "rankSpacing": 45,
+    "padding": 10
+  },
+  "themeVariables": {
+    "fontFamily": "'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
+    "fontSize": "15px",
+    "background": "transparent",
+    "primaryColor": "#D6E2FD",
+    "primaryBorderColor": "#3D68EC",
+    "primaryTextColor": "#000000",
+    "nodeBorder": "#3D68EC",
+    "mainBkg": "#D6E2FD",
+    "nodeTextColor": "#000000",
+    "textColor": "#000000",
+    "lineColor": "#5C5C66"
+  }
+}
