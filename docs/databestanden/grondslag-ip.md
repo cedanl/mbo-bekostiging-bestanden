@@ -46,35 +46,7 @@ GRONDSLAG_IP_MBO _ 99XX _ EEJJMMDD _ SSSS .csv
 
 ## Recordvolgorde
 
-```mermaid
-graph TD
-    VLP["VLP – Voorlooprecord"]
-    PER["PER – Persoon (PGN + leeftijden)"]
-    ISG["ISG – Inschrijving"]
-    ISP["ISP – Inschrijvingsperiode"]
-    ISE["ISE – Extra ondersteuning"]
-    BPV["BPV – BPV"]
-    BII["BII – Bekostigingsinformatie inschrijving"]
-    DIP["DIP – Diploma"]
-    BID["BID – Bekostigingsinformatie diploma"]
-    AMO["AMO – AMvB-onderdeel"]
-    GEO["GEO – Generiek examenonderdeel"]
-    KZD["KZD – Keuzedeel"]
-    SLR["SLR – Sluitrecord"]
-
-    VLP --> PER
-    PER --> ISG
-    ISG --> ISP
-    ISG --> ISE
-    ISG --> BPV
-    ISG --> BII
-    PER --> DIP
-    DIP --> AMO
-    DIP --> GEO
-    DIP --> KZD
-    DIP --> BID
-    PER --> SLR
-```
+![Recordvolgorde van het GRONDSLAG-IP-bestand: VLP (voorlooprecord) opent het bestand; daarna per persoon een PER-record met ISG-inschrijvingen (elk gevolgd door ISP, ISE, BPV en BII) en DIP-diploma's (elk gevolgd door AMO, GEO, KZD en BID); SLR (sluitrecord) sluit het bestand af.](../diagrammen/grondslag-ip-recordvolgorde.svg)
 
 Per persoon (`PER`):
 

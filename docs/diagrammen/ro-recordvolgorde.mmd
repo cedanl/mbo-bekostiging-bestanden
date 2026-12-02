@@ -1,0 +1,25 @@
+graph TD
+    accTitle: Recordvolgorde RO-bestand
+    accDescr: VLP opent het bestand. Per persoon (PER) volgen ISG-inschrijvingen met hun ISP, ISE en BPV, en DIP-diploma's met hun AMO, GEO en KZD. SLR sluit het bestand af.
+    VLP["VLP – Voorlooprecord"]
+    PER["PER – Persoon"]
+    ISG["ISG – Inschrijving"]
+    ISP["ISP – Inschrijvingsperiode"]
+    ISE["ISE – Extra ondersteuning"]
+    BPV["BPV – BPV"]
+    DIP["DIP – Diploma"]
+    AMO["AMO – AMvB-onderdeel"]
+    GEO["GEO – Generiek examenonderdeel"]
+    KZD["KZD – Keuzedeel"]
+    SLR["SLR – Sluitrecord"]
+
+    VLP --> PER
+    PER --> ISG
+    ISG --> ISP
+    ISG --> ISE
+    ISG --> BPV
+    PER --> DIP
+    DIP --> AMO
+    DIP --> GEO
+    DIP --> KZD
+    PER --> SLR

@@ -48,31 +48,7 @@ RO _ 99XX _ EEJJMMDD _ EEJJMMDD .CSV
 
 ## Recordvolgorde
 
-```mermaid
-graph TD
-    VLP["VLP – Voorlooprecord"]
-    PER["PER – Persoon"]
-    ISG["ISG – Inschrijving"]
-    ISP["ISP – Inschrijvingsperiode"]
-    ISE["ISE – Extra ondersteuning"]
-    BPV["BPV – BPV"]
-    DIP["DIP – Diploma"]
-    AMO["AMO – AMvB-onderdeel"]
-    GEO["GEO – Generiek examenonderdeel"]
-    KZD["KZD – Keuzedeel"]
-    SLR["SLR – Sluitrecord"]
-
-    VLP --> PER
-    PER --> ISG
-    ISG --> ISP
-    ISG --> ISE
-    ISG --> BPV
-    PER --> DIP
-    DIP --> AMO
-    DIP --> GEO
-    DIP --> KZD
-    PER --> SLR
-```
+![Recordvolgorde van het RO-bestand: VLP (voorlooprecord) opent het bestand; daarna per persoon een PER-record met ISG-inschrijvingen (elk gevolgd door ISP, ISE en BPV) en DIP-diploma's (elk gevolgd door AMO, GEO en KZD); SLR (sluitrecord) sluit het bestand af.](../diagrammen/ro-recordvolgorde.svg)
 
 Per persoon (`PER`):
 
