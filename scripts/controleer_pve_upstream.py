@@ -164,7 +164,9 @@ def controleer() -> tuple[int, dict[str, str] | None]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    ouder = argparse.ArgumentParser(description="Vergelijk het PvE op duo.nl met pve_bron.json")
+    ouder = argparse.ArgumentParser(
+        description="Vergelijk het PvE op duo.nl met pve_bron.json"
+    )
     ouder.add_argument("--json", type=Path, help="schrijf titel en body van het issue")
     args = ouder.parse_args(argv)
     try:
