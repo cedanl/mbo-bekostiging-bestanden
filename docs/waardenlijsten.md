@@ -42,13 +42,30 @@ Geldt voor: `ISP.Leertraject`, `TBGI.Leertraject`
 | `OVO` | Overig onderwijs | 01-08-1997 | — |
 | `EX` | Examendeelnemer | 01-08-1997 | — |
 | `ODT` | Overig onderwijs niet-diploma gericht | 01-01-2019 | — |
+| `LBD` | Loopbaanbegeleidende leerweg deel | 01-08-2027 | — |
+| `LBV` | Loopbaanbegeleidende leerweg volledig | 01-08-2027 | — |
+
+Bron: PvE MBO-instelling 4.9.1, §10.1.5.2 (p. 84–85). §16.6 (TBG-i) noemt
+`LBD` en `LBV` nog niet; de pipeline gebruikt voor TBG-i dezelfde lijst (#463).
 
 !!! info "BOL vs BBL"
     - **BOL** (Beroepsopleidende leerweg): student volgt onderwijs op school, met stage. Factor is hoger dan BBL.
     - **BBL** (Beroepsbegeleidende leerweg): student werkt bij leerbedrijf en gaat 1 dag per week naar school. Vereist BPV-overeenkomst.
 
-
 De pipeline toetst deze periodes op `DatumBegin` (ISP) of `Teldatum` (TBG-i); een waarde buiten haar periode staat in `quality.json` als `buiten_geldigheid` (#325).
+
+!!! note "OVO en ODT na 01-08-2027"
+    Het PvE (p. 82) staat `OVO` en `ODT` alleen toe bij een inschrijfdatum vóór
+    01-08-2027. Dat is een berichtcontrole van DUO, geen einddatum in de
+    waardenlijst. Daarom hebben `OVO` en `ODT` hier geen einddatum, en toetst de
+    pipeline deze regel niet.
+
+!!! warning "LBD en LBV tellen mee in de indicatorpopulatie"
+    De indicatorpopulatie (JR/DR) laat alleen `OVO` en `ODT` weg (bijlage 3 van
+    de toelichting onderwijsresultaten, `buiten_indicatorpopulatie` in
+    `waardenlijsten.toml`). `LBD` en `LBV` staan niet in die bijlage en tellen
+    dus mee, tot het besluit in #464 anders bepaalt.
+
 ---
 
 ## Leerroute
