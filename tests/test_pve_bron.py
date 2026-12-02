@@ -45,15 +45,15 @@ def test_manifest_heeft_alle_velden():
 
 def test_versie_uit_het_voorblad():
     module = _upstream_module()
-    voorblad = "Programma van Eisen\n\nVersie: 4.8.3   Datum: 12-05-2026\n"
-    assert module.pve_versie(voorblad) == ("4.8.3", "12-05-2026")
+    voorblad = "Programma van Eisen\n\nVersie: 4.9.1   Datum: 01-10-2026\n"
+    assert module.pve_versie(voorblad) == ("4.9.1", "01-10-2026")
 
 
 def test_voorblad_zonder_versie():
     assert _upstream_module().pve_versie("iets anders") is None
 
 
-_VOORBLAD = ("4.8.3", "12-05-2026")
+_VOORBLAD = ("4.9.1", "01-10-2026")
 
 
 def test_gelijke_versie_en_inhoud_is_geen_fout():

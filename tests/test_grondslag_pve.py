@@ -1,4 +1,4 @@
-"""GRONDSLAG-veldindeling positioneel getoetst tegen PvE 4.8.2 §17.5 (#127).
+"""GRONDSLAG-veldindeling positioneel getoetst tegen PvE 4.9.1 §17.5 (#127, #467).
 
 De fixture bevat per recordtype één regel in PvE-volgorde met een herkenbare
 waarde per positie. Parsing is positioneel: een verkeerde veldvolgorde in
@@ -9,6 +9,12 @@ Afwijking van het PvE, gedreven door de praktijk: VLP heeft in echte leveringen
 een ``BRIN`` op positie 2 (zie de demo-levering). Deze fixture volgt die
 praktijkvariant; de officiële VLP zonder BRIN staat, met een oracle rechtstreeks
 uit §17.5, in ``tests/test_layoutvarianten.py`` (#236).
+
+PvE 4.9.1 vervangt AMO door BGO (Beroepsgericht-onderdeel, dezelfde posities)
+en voegt PVG (Praktijkverklaring) toe. Het schema kent die twee nog niet: dat
+hangt aan #460 (BGO) en #461 (PVG). Tot dan staan ze als ``xfail(strict)`` in
+``test_49_recordtypes_staan_op_pve_positie``; de AMO-fixture blijft de layout
+van leveringen van vóór 4.9.
 """
 
 from datetime import date
@@ -178,6 +184,33 @@ VERWACHT: dict[str, list[tuple[str, str]]] = {
 }
 
 
+# PvE 4.9.1 §17.5, in PvE-volgorde (Recordsoort weggelaten). Het PvE noemt het
+# eerste PVG-veld "PVG 9 N V"; gezien lengte en positie is dat het PGN.
+VERWACHT_49: dict[str, list[tuple[str, str]]] = {
+    "BGO": [
+        _PGN,
+        _BRIN,
+        ("ResultaatvolgnummerDiploma", "RVN-DIP"),
+        ("Resultaatvolgnummer", "RVN-BGO"),
+        ("CodeBeroepsgerichtOnderdeel", "C0004"),
+        ("Certificaat", "1"),
+        ("DatumResultaat", "20250310"),
+        ("Inschrijvingvolgnummer", "INS1"),
+        ("Onderwijsaanbieder", "101A001"),
+    ],
+    "PVG": [
+        _PGN,
+        _BRIN,
+        ("Resultaatvolgnummer", "RVN-PVG"),
+        ("Opleidingcode", "25655"),
+        ("DatumResultaat", "20250313"),
+        ("Inschrijvingvolgnummer", "INS1"),
+        ("Onderwijsaanbieder", "101A001"),
+    ],
+}
+_SCHEMA_49 = {"BGO": "#460", "PVG": "#461"}
+
+
 @pytest.fixture(scope="module")
 def ruw():
     return read_grondslag(FIXTURE)
@@ -188,6 +221,46 @@ def test_velden_staan_op_pve_positie(ruw, recordtype):
     rij = ruw[recordtype].row(0, named=True)
     for veld, waarde in VERWACHT[recordtype]:
         assert rij[veld] == waarde, f"{recordtype}.{veld}"
+
+
+def _levering_49(pad: Path) -> Path:
+    """De fixture als 4.9.1-levering: BGO op de plek van AMO, PVG vóór het SLR
+    en het SLR met de twaalfde teller AantalPVG (#462)."""
+    nieuw = {
+        recordtype: ";".join([recordtype, *(waarde for _, waarde in velden)])
+        for recordtype, velden in VERWACHT_49.items()
+    }
+    regels = []
+    for regel in FIXTURE.read_text(encoding="utf-8").splitlines():
+        if regel.startswith("AMO;"):
+            regels.append(nieuw["BGO"])
+        elif regel.startswith("SLR;"):
+            regels += [nieuw["PVG"], "SLR;" + ";".join(["1"] * 12)]
+        else:
+            regels.append(regel)
+    pad.write_text("\n".join(regels) + "\n", encoding="utf-8")
+    return pad
+
+
+@pytest.mark.parametrize(
+    "recordtype",
+    [
+        pytest.param(
+            recordtype,
+            marks=pytest.mark.xfail(
+                strict=True,
+                raises=ValueError,
+                reason=f"grondslag_schema.toml kent {recordtype} nog niet ({issue})",
+            ),
+        )
+        for recordtype, issue in _SCHEMA_49.items()
+    ],
+)
+def test_49_recordtypes_staan_op_pve_positie(tmp_path, recordtype):
+    """Positioneel, los van de veldnamen die #460/#461 kiezen."""
+    ruw = read_grondslag(_levering_49(tmp_path / FIXTURE.name))
+    rij = ruw[recordtype].row(0)
+    assert rij[1:] == tuple(waarde for _, waarde in VERWACHT_49[recordtype])
 
 
 @pytest.mark.parametrize("recordtype", ["AMO", "KZD"])

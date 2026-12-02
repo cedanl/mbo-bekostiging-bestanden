@@ -31,9 +31,14 @@ workflow; DUO kan de PDF opnieuw genereren.
         --extractie bestandsbeschrijving_beknopt.pdf
     ```
 
-    Versiestrings en witruimte tellen niet mee. Het script koppelt pagina's op
-    het footernummer; verschuift de paginering, dan meldt het ontbrekende
-    pagina's en is handwerk nodig.
+    Versie, kopdatum, paginanummer en witruimte tellen niet mee. Het script
+    koppelt pagina's op kop, niet op het footernummer: elke pagina hoort bij de
+    laatste paragraafkop op of vóór die pagina (de titel zonder nummer, binnen
+    het hoofdstuk) en het aantal pagina's sinds die kop. Verschoven paginering
+    of een vernummerde paragraaf geeft dus geen verschil (#467). Een pagina
+    waarvan de kop verdwenen of hernoemd is, meldt het als ontbrekend. De nieuwe
+    extractie is het aaneengesloten bereik in het volledige PvE van de eerste
+    tot de laatste gekoppelde pagina, dus inclusief bijgekomen pagina's.
 3. Werk per inhoudelijk verschil het schema of de waardenlijst bij, of leg vast
    waarom er geen gevolg is (hieronder).
 4. Zet `versie`, `sha256` en `sha256_volledig` in `pve_bron.json`; de tests in `test_pve_bron.py` en
@@ -43,6 +48,17 @@ workflow; DUO kan de PDF opnieuw genereren.
    waardenlijsten tegen `waardenlijsten.toml`; `test_docs_recordtypes.py` toetst de veldnamen en
    posities in de tabellen van de recordtypepagina's tegen `ro_schema.toml` en
    `grondslag_schema.toml`. De beschrijvingen (definitie, voorbeeldwaarde) blijven handwerk.
+
+## 4.8.3 → 4.9.1 (01-10-2026)
+
+De bron is de extractie van PvE 4.9.1, pagina's 158–215 (hoofdstuk 13–17, 58
+pagina's; in 4.8.3 waren dat 154–210). De nummering verschoof met 4 (§13–§15)
+en 5 (§16–§17). `scripts/vergelijk_pve.py` tegen 4.8.3 meldt 39 van de 57
+pagina's, alle met een inhoudelijk verschil, onder meer "BRIN" →
+"Instellingscode", "Opleidingcode vorig" → "ErkendeOpleidingscode vorig",
+recordtype AMO → BGO en het nieuwe recordtype PVG. De schemawijzigingen staan
+in #460–#465. De kopregel noemt sinds 4.9.1 alleen "versie 4.9"; het voorblad
+noemt 4.9.1.
 
 ## 4.8.2 → 4.8.3 (12-05-2026)
 
