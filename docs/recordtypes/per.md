@@ -45,8 +45,8 @@ In de GRONDSLAG is de BSN vervangen door een **PGN** (pseudonummer) en de geboor
 | 7 | Geslacht | Ja | AN1 | `M`, `V`, of `O` | `V` |
 | 8 | Postcodecijfers | Ja | N4 | Postcode (4 cijfers); speciale waarden zie tabel | `7425` |
 | 9 | Datum overlijden | Nee | D `ccyymmdd` | Overlijdensdatum | — |
-| 10 | Datum vestiging in Nederland | Nee | D `ccyymmdd` | | — |
-| 11 | Datum vertrek uit Nederland | Nee | D `ccyymmdd` | | — |
+| 10 | Datum vestiging in Nederland (`DatumVestigingNederland`) | Nee | D `ccyymmdd` | | — |
+| 11 | Datum vertrek uit Nederland (`DatumVertrekNederland`) | Nee | D `ccyymmdd` | | — |
 | 12 | Code geboorteland | Nee | AN4 | GBA-landcode | `6030` |
 | 13 | Code geboorteland ouder 1 | Nee | AN4 | GBA-landcode | `6030` |
 | 14 | Code geboorteland ouder 2 | Nee | AN4 | GBA-landcode | `6030` |

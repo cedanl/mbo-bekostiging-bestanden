@@ -40,6 +40,12 @@ In de spec worden veldformaten aangegeven als:
 
 In de CSV-bestanden bepaalt de **positie** de betekenis — er zijn geen kolomnamen. Lege optionele velden worden als lege string geleverd (`;;`).
 
+De kolom *Veld* in de tabellen noemt de naam uit het PvE. Heet de kolom in het schema
+(`ro_schema.toml`, `grondslag_schema.toml`) anders, dan staat die naam erachter tussen
+backticks, bijvoorbeeld Datum einde gepland (`DatumEindGepland`). `PGN` en
+`Inschrijvingsvolgnummer` (GRONDSLAG) zijn de vaste uitzonderingen. De test
+`tests/test_docs_recordtypes.py` toetst de namen en posities tegen de schema's.
+
 ## Consistente velden
 
 De volgende velden komen in bijna elk recordtype voor en hebben altijd dezelfde betekenis:

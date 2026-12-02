@@ -9,15 +9,15 @@ Het SLR-record is altijd het **laatste record** in het bestand. Het bevat tellin
 | Pos | Veld | Verplicht | Formaat | Definitie | Voorbeeldwaarde |
 |---|---|---|---|---|---|
 | 1 | Recordsoort | Ja | AN3 | Waarde `SLR` | `SLR` |
-| 2 | Totaal aantal personen | Ja | N12 | Aantal PER-records | `16616` |
-| 3 | Totaal aantal deelnames | Ja | N12 | Aantal ISG-records | `19859` |
-| 4 | Totaal aantal deelnameperiodes | Ja | N12 | Aantal ISP-records | `31053` |
-| 5 | Totaal aantal periodes extra ondersteuning | Ja | N12 | Aantal ISE-records | `2` |
-| 6 | Totaal aantal BPV's | Ja | N12 | Aantal BPV-records | `28260` |
-| 7 | Totaal aantal diploma's | Ja | N12 | Aantal DIP-records | `4696` |
-| 8 | Totaal aantal AMvB-onderdelen | Ja | N12 | Aantal AMO-records | `133` |
-| 9 | Totaal aantal generieke examenonderdelen | Ja | N12 | Aantal GEO-records | `11758` |
-| 10 | Totaal aantal keuzedelen | Ja | N12 | Aantal KZD-records | `11511` |
+| 2 | Totaal aantal personen (`AantalPER`) | Ja | N12 | Aantal PER-records | `16616` |
+| 3 | Totaal aantal deelnames (`AantalISG`) | Ja | N12 | Aantal ISG-records | `19859` |
+| 4 | Totaal aantal deelnameperiodes (`AantalISP`) | Ja | N12 | Aantal ISP-records | `31053` |
+| 5 | Totaal aantal periodes extra ondersteuning (`AantalISE`) | Ja | N12 | Aantal ISE-records | `2` |
+| 6 | Totaal aantal BPV's (`AantalBPV`) | Ja | N12 | Aantal BPV-records | `28260` |
+| 7 | Totaal aantal diploma's (`AantalDIP`) | Ja | N12 | Aantal DIP-records | `4696` |
+| 8 | Totaal aantal AMvB-onderdelen (`AantalAMO`) | Ja | N12 | Aantal AMO-records | `133` |
+| 9 | Totaal aantal generieke examenonderdelen (`AantalGEO`) | Ja | N12 | Aantal GEO-records | `11758` |
+| 10 | Totaal aantal keuzedelen (`AantalKZD`) | Ja | N12 | Aantal KZD-records | `11511` |
 
 **Voorbeeld:**
 ```
@@ -30,17 +30,17 @@ SLR|16616|19859|31053|2|28260|4696|133|11758|11511
 | Pos | Veld | Verplicht | Formaat | Definitie | Voorbeeldwaarde |
 |---|---|---|---|---|---|
 | 1 | Recordsoort | Ja | AN3 | Waarde `SLR` | `SLR` |
-| 2 | Aantal PER-records | Ja | N10 | | `14027` |
-| 3 | Aantal ISG-records | Ja | N10 | | `15415` |
-| 4 | Aantal ISP-records | Ja | N10 | | `23093` |
-| 5 | Aantal ISE-records | Ja | N10 | | `1` |
-| 6 | Aantal BPV-records | Ja | N10 | | `21410` |
-| 7 | Aantal BII-records | Ja | N10 | | `0` |
-| 8 | Aantal DIP-records | Ja | N10 | | `3238` |
-| 9 | Aantal BID-records | Ja | N10 | | `0` |
-| 10 | Aantal AMO-records | Ja | N10 | | `86` |
-| 11 | Aantal GEO-records | Ja | N10 | | `7302` |
-| 12 | Aantal KZD-records | Ja | N10 | | `7622` |
+| 2 | Aantal PER-records (`AantalPER`) | Ja | N10 | | `14027` |
+| 3 | Aantal ISG-records (`AantalISG`) | Ja | N10 | | `15415` |
+| 4 | Aantal ISP-records (`AantalISP`) | Ja | N10 | | `23093` |
+| 5 | Aantal ISE-records (`AantalISE`) | Ja | N10 | | `1` |
+| 6 | Aantal BPV-records (`AantalBPV`) | Ja | N10 | | `21410` |
+| 7 | Aantal BII-records (`AantalBII`) | Ja | N10 | | `0` |
+| 8 | Aantal DIP-records (`AantalDIP`) | Ja | N10 | | `3238` |
+| 9 | Aantal BID-records (`AantalBID`) | Ja | N10 | | `0` |
+| 10 | Aantal AMO-records (`AantalAMO`) | Ja | N10 | | `86` |
+| 11 | Aantal GEO-records (`AantalGEO`) | Ja | N10 | | `7302` |
+| 12 | Aantal KZD-records (`AantalKZD`) | Ja | N10 | | `7622` |
 
 **Voorbeeld:**
 ```

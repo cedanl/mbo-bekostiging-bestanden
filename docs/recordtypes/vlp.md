@@ -31,8 +31,8 @@ Er bestaan twee layouts; de ingest herkent ze per regel en legt de keuze vast in
 | 1 | Recordsoort | Ja | AN3 | Waarde `VLP` | `VLP` |
 | 2 | BRIN | Ja | AN4 | Unieke instelling-code | `27DV` |
 | 3 | Studiejaar | Ja | N4 | Het studiejaar waarop de levering betrekking heeft | `2025` |
-| 4 | Aanmaakdatum | Ja | D `ccyymmdd` | Datum waarop de levering is aangemaakt | `20251119` |
-| 5 | Bekostiging | Ja | AN1 | `V` = voorlopig, `D` = definitief | `V` |
+| 4 | Aanmaakdatum (`DatumAanmaak`) | Ja | D `ccyymmdd` | Datum waarop de levering is aangemaakt | `20251119` |
+| 5 | Bekostiging (`BekostigingsType`) | Ja | AN1 | `V` = voorlopig, `D` = definitief | `V` |
 
 **Voorbeeld:**
 ```
@@ -48,8 +48,8 @@ ingest.
 |---|---|---|---|---|---|
 | 1 | Recordsoort | Ja | AN3 | Waarde `VLP` | `VLP` |
 | 2 | Studiejaar | Ja | N4 | Het studiejaar waarop de levering betrekking heeft | `2025` |
-| 3 | Aanmaakdatum | Ja | D `ccyymmdd` | Datum waarop de levering is aangemaakt | `20251119` |
-| 4 | Bekostiging | Ja | AN1 | `V` = voorlopig, `D` = definitief | `V` |
+| 3 | Aanmaakdatum (`DatumAanmaak`) | Ja | D `ccyymmdd` | Datum waarop de levering is aangemaakt | `20251119` |
+| 4 | Bekostiging (`BekostigingsType`) | Ja | AN1 | `V` = voorlopig, `D` = definitief | `V` |
 
 ```
 VLP;2025;20251119;V
