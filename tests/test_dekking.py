@@ -236,3 +236,11 @@ def test_demo_heeft_geen_dekkingsgaten(demo_prepared, tmp_path):
     assert [r for r in rapport["star"]["dekking"] if r["ernst"]] == []
     assert rapport["summary"]["status"] == "warn"
     assert rapport["summary"]["total_warnings"] == 1
+
+
+def test_pvg_zonder_feit_is_verklaard_zonder_ernst():
+    """PvE 4.9: PVG staat alleen in de brondata; het feit wacht op #465."""
+    rij = _rij(controleer_dekking({"PVG": _records(L1, 1)}, {}), L1, "PVG")
+    assert rij["feit"] is None
+    assert rij["ernst"] is None
+    assert rij["verklaring"]

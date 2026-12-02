@@ -12,6 +12,7 @@ from mbo_bekostiging_bestanden.metadata import (
     bestandsnaam_patroon,
     extra_kolommen,
     load_schema,
+    recordtype_per_code,
 )
 from mbo_bekostiging_bestanden.waardenlijsten import voldoet_aan_domein
 
@@ -276,14 +277,16 @@ def _parseer(
 ) -> tuple[dict[str, pl.DataFrame], dict[str, dict]]:
     """Frames per recordtype en, per recordtype met varianten, de gekozen layout."""
     schema = load_schema(schema_name)
+    codes = recordtype_per_code(schema_name)
     regels_per_type: dict[str, list[tuple[int, list[str]]]] = {rt: [] for rt in schema}
     for regelnr, fields in enumerate(_lees_regels(path), start=1):
-        rt = fields[0]
-        if rt not in regels_per_type:
+        rt = codes.get(fields[0])
+        if rt is None:
             raise ValueError(
-                f"{path}: regel {regelnr} heeft een onbekend recordtype {rt!r}"
+                f"{path}: regel {regelnr} heeft een onbekend recordtype {fields[0]!r}"
             )
-        regels_per_type[rt].append((regelnr, fields))
+        # Een alias (BGO, #460) geeft hetzelfde frame als het recordtype zelf.
+        regels_per_type[rt].append((regelnr, [rt, *fields[1:]]))
 
     frames: dict[str, pl.DataFrame] = {}
     varianten: dict[str, dict] = {}
@@ -318,6 +321,9 @@ def read_multi_record_csv(
     Een recordtype met ``varianten`` (#236, #321) wordt per regel aan één
     layout toegewezen; welke staat in :func:`layoutvarianten`. De kolomset is
     altijd die van de standaardlayout.
+
+    Een code uit ``aliassen`` (PvE 4.9: BGO voor AMO, #460) landt in het frame
+    van zijn recordtype, met dat recordtype als ``Recordsoort``.
 
     Args:
         path:        Pad naar het bronbestand.
@@ -363,10 +369,11 @@ def inventariseer_regels(path: str | Path, schema_name: str) -> dict:
         lijkt te herhalen.
     """
     schema = load_schema(schema_name)
+    codes = recordtype_per_code(schema_name)
     spiegel: dict[str, dict[str, int]] = {}
     for fields in _lees_regels(Path(path)):
-        rt = fields[0]
-        if rt not in schema:
+        rt = codes.get(fields[0])
+        if rt is None:
             continue
         kolommen = schema[rt]["fields"]
         rij = dict(zip(kolommen, _normalize_row(fields, len(kolommen)), strict=True))

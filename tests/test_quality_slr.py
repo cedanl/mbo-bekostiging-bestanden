@@ -1,6 +1,7 @@
 """Tests voor SLR-reconciliatie tri-state status."""
 
 import polars as pl
+import pytest
 
 from mbo_bekostiging_bestanden.quality import (
     QualityReport,
@@ -172,3 +173,40 @@ def test_ro_bestand_krijgt_schema_type_ro():
     report = check_slr_reconciliation(frames, "ro_test")
 
     assert report.schema_type == "ro"
+
+
+def _met_pvg(aantal_pvg: int | None, pvg_regels: int) -> dict[str, pl.DataFrame]:
+    """Een 4.9-levering (met ``AantalPVG``) of, bij ``None``, een 4.8.3-levering."""
+    return {
+        "SLR": pl.DataFrame(
+            {"AantalPER": [1], "AantalPVG": [aantal_pvg]},
+            schema={"AantalPER": pl.Int64, "AantalPVG": pl.Int64},
+        ),
+        "PER": pl.DataFrame({"dummy": [1]}),
+        **({"PVG": pl.DataFrame({"dummy": [1] * pvg_regels})} if pvg_regels else {}),
+    }
+
+
+@pytest.mark.parametrize("schema", ["ro", "grondslag"])
+def test_afwijkend_aantal_pvg_is_een_mismatch(schema):
+    """PvE 4.9 (#462): AantalPVG is een controletotaal zoals de andere tellers."""
+    report = check_slr_reconciliation(_met_pvg(2, 1), "pvg", schema_naam=schema)
+    assert report.slr_status == "mismatch"
+    assert report.slr_checks["PVG"] == {"verwacht": 2, "gelezen": 1}
+    assert any("PVG: verwacht 2, gelezen 1" in e for e in report.errors)
+
+
+@pytest.mark.parametrize("schema", ["ro", "grondslag"])
+def test_kloppend_aantal_pvg_is_een_match(schema):
+    report = check_slr_reconciliation(_met_pvg(1, 1), "pvg", schema_naam=schema)
+    assert report.slr_status == "match"
+    assert report.slr_checks["PVG"] == {"verwacht": 1, "gelezen": 1}
+
+
+@pytest.mark.parametrize("schema", ["ro", "grondslag"])
+def test_ontbrekend_aantal_pvg_geeft_geen_melding(schema):
+    """Een 4.8.3-levering heeft het veld niet: niets te reconciliëren."""
+    report = check_slr_reconciliation(_met_pvg(None, 0), "pvg", schema_naam=schema)
+    assert report.slr_status == "match"
+    assert "PVG" not in report.slr_checks
+    assert report.errors == []

@@ -96,3 +96,33 @@ def test_read_grondslag_per_geen_onbekend_kolommen():
     result = read_grondslag(GRONDSLAG)
     onbekend = [c for c in result["PER"].columns if "_onbekend" in c]
     assert not onbekend, f"Onbekende kolommen aanwezig: {onbekend}"
+
+
+# ---------------------------------------------------------------------------
+# SLR-teller AantalPVG (PvE 4.9, #462)
+# ---------------------------------------------------------------------------
+
+
+def _met_slr(doel: Path, extra: list[str]) -> Path:
+    """Kopie van de demo met ``extra`` velden achter het slotrecord."""
+    regels = [
+        ";".join([regel.rstrip(";"), *extra]) if regel.startswith("SLR") else regel
+        for regel in GRONDSLAG.read_text(encoding="utf-8").splitlines()
+    ]
+    pad = doel / GRONDSLAG.name
+    pad.write_text("\n".join(regels) + "\n", encoding="utf-8")
+    return pad
+
+
+def test_read_grondslag_slr_zonder_aantal_pvg_pve_4_8_3():
+    assert read_grondslag(GRONDSLAG)["SLR"]["AantalPVG"].to_list() == [""]
+
+
+def test_read_grondslag_slr_met_aantal_pvg_pve_4_9(tmp_path):
+    slr = read_grondslag(_met_slr(tmp_path, ["0"]))["SLR"]
+    assert slr["AantalPVG"].to_list() == ["0"]
+
+
+def test_read_grondslag_slr_veld_na_aantal_pvg_blijft_een_fout(tmp_path):
+    with pytest.raises(ValueError, match="voorbij de schemabreedte"):
+        read_grondslag(_met_slr(tmp_path, ["0", "7"]))

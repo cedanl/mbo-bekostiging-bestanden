@@ -1,5 +1,8 @@
 """GRONDSLAG-veldindeling positioneel getoetst tegen PvE 4.8.2 §17.5 (#127).
 
+Plus de recordtypes die PvE 4.9 toevoegt of hernoemt, voor RO en GRONDSLAG:
+BGO (alias van AMO, #460), PVG (#461) en de SLR-teller ``AantalPVG`` (#462).
+
 De fixture bevat per recordtype één regel in PvE-volgorde met een herkenbare
 waarde per positie. Parsing is positioneel: een verkeerde veldvolgorde in
 ``grondslag_schema.toml`` zet waarden stil in de verkeerde kolom. De demo kan
@@ -18,7 +21,7 @@ import polars as pl
 import pytest
 
 from mbo_bekostiging_bestanden.decode import decode_frames, decode_grondslag
-from mbo_bekostiging_bestanden.ingest import read_grondslag
+from mbo_bekostiging_bestanden.ingest import read_grondslag, read_ro
 from mbo_bekostiging_bestanden.quality import tel_parseverlies
 
 FIXTURE = Path("tests/fixtures/grondslag_pve/GRONDSLAG_IP_MBO_97XX_20251119_2025.csv")
@@ -220,3 +223,84 @@ def test_geo_cijfers_met_komma_worden_niet_null():
     assert geo["Eindcijfer"].to_list() == [6.5]
     assert geo["CijferIE"].to_list() == [7.0]
     assert geo["CijferCE"].to_list() == [6.0]
+
+
+# PvE 4.9.1: RO §15.5.8 en §15.5.11-12 (p. 192-199), GRONDSLAG §17.5 (p. 213-215).
+FIXTURE_4_9 = {
+    "ro": Path("tests/fixtures/pve_4_9/RO_97XX_20240801_20250731.csv"),
+    "grondslag": Path("tests/fixtures/pve_4_9/GRONDSLAG_IP_MBO_97XX_20260301_2026.csv"),
+}
+_RO_PERSOON = [("Burgerservicenummer", "BSN1"), ("Onderwijsnummer", "ONR1")]
+VERWACHT_4_9: dict[tuple[str, str], list[tuple[str, str]]] = {
+    # BGO landt in het AMO-frame; 11 velden in RO, 10 in GRONDSLAG.
+    ("ro", "AMO"): [
+        *_RO_PERSOON,
+        ("ResultaatvolgnummerDiploma", "RVN-DIP"),
+        ("OpleidingcodeDiploma", "25655"),
+        ("Resultaatvolgnummer", "RVN-BGO"),
+        ("CodeAMvBOnderdeel", "C0004"),
+        ("DatumResultaat", "20250310"),
+        ("Certificaat", "J"),
+        ("Inschrijvingvolgnummer", "INS1"),
+        ("Onderwijsaanbieder", "101A001"),
+    ],
+    ("grondslag", "AMO"): [
+        _PGN,
+        _BRIN,
+        ("ResultaatvolgnummerDiploma", "RVN-DIP"),
+        ("Resultaatvolgnummer", "RVN-BGO"),
+        ("CodeAMvBOnderdeel", "C0004"),
+        ("Certificaat", "1"),
+        ("DatumResultaat", "20250310"),
+        ("Inschrijvingvolgnummer", "INS1"),
+        ("Onderwijsaanbieder", "101A001"),
+    ],
+    ("ro", "PVG"): [
+        *_RO_PERSOON,
+        ("Resultaatvolgnummer", "RVN-PVG"),
+        ("Opleidingcode", "25655"),
+        ("DatumResultaat", "20250620"),
+        ("Inschrijvingvolgnummer", "INS1"),
+        ("Onderwijsaanbieder", "101A001"),
+    ],
+    # Het PvE noemt veld 2 "PVG"; bedoeld is het PGN (N9), net als bij de
+    # andere GRONDSLAG-records.
+    ("grondslag", "PVG"): [
+        _PGN,
+        _BRIN,
+        ("Resultaatvolgnummer", "RVN-PVG"),
+        ("Opleidingcode", "25655"),
+        ("DatumResultaat", "20250620"),
+        ("Inschrijvingvolgnummer", "INS1"),
+        ("Onderwijsaanbieder", "101A001"),
+    ],
+}
+_LEZER = {"ro": read_ro, "grondslag": read_grondslag}
+
+
+@pytest.mark.parametrize(("schema", "recordtype"), sorted(VERWACHT_4_9))
+def test_pve_4_9_velden_staan_op_pve_positie(schema, recordtype):
+    frame = _LEZER[schema](FIXTURE_4_9[schema])[recordtype]
+    verwacht = VERWACHT_4_9[schema, recordtype]
+    assert frame.columns == ["Recordsoort", *(veld for veld, _ in verwacht)]
+    rij = frame.row(0, named=True)
+    for veld, waarde in verwacht:
+        assert rij[veld] == waarde, f"{schema} {recordtype}.{veld}"
+
+
+@pytest.mark.parametrize(("schema", "breedte"), [("ro", 11), ("grondslag", 10)])
+def test_bgo_heeft_de_breedte_van_amo(schema, breedte):
+    assert len(_LEZER[schema](FIXTURE_4_9[schema])["AMO"].columns) == breedte
+
+
+@pytest.mark.parametrize(("schema", "positie"), [("ro", 11), ("grondslag", 13)])
+def test_aantal_pvg_is_het_laatste_slr_veld(schema, positie):
+    slr = _LEZER[schema](FIXTURE_4_9[schema])["SLR"]
+    assert slr.columns.index("AantalPVG") == positie - 1
+    assert len(slr.columns) == positie
+
+
+@pytest.mark.parametrize("schema", sorted(FIXTURE_4_9))
+def test_pve_4_9_bestand_zonder_parseverlies(schema):
+    ruw = _LEZER[schema](FIXTURE_4_9[schema])
+    assert tel_parseverlies(ruw, decode_frames(ruw, schema)) == {}

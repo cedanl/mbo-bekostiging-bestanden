@@ -96,3 +96,34 @@ def test_read_ro_no_extra_columns_from_padding():
     result = read_ro(RO_25LX)
     assert result["VLP"].width == 5
     assert result["ISG"].width == 8
+
+
+# ---------------------------------------------------------------------------
+# SLR-teller AantalPVG (PvE 4.9, #462)
+# ---------------------------------------------------------------------------
+
+
+def _met_slr(path: Path, doel: Path, extra: list[str]) -> Path:
+    """Kopie van ``path`` met ``extra`` velden achter het slotrecord."""
+    sep = "|" if "|" in path.read_text(encoding="utf-8").splitlines()[0] else ";"
+    regels = [
+        sep.join([regel.rstrip(sep), *extra]) if regel.startswith("SLR") else regel
+        for regel in path.read_text(encoding="utf-8").splitlines()
+    ]
+    doel.write_text("\n".join(regels) + "\n", encoding="utf-8")
+    return doel
+
+
+def test_read_ro_slr_zonder_aantal_pvg_pve_4_8_3():
+    assert read_ro(RO_25LX)["SLR"]["AantalPVG"].to_list() == [""]
+
+
+def test_read_ro_slr_met_aantal_pvg_pve_4_9(tmp_path):
+    bron = _met_slr(RO_25LX, tmp_path / RO_25LX.name, ["0"])
+    assert read_ro(bron)["SLR"]["AantalPVG"].to_list() == ["0"]
+
+
+def test_read_ro_slr_veld_na_aantal_pvg_blijft_een_fout(tmp_path):
+    bron = _met_slr(RO_25LX, tmp_path / RO_25LX.name, ["0", "7"])
+    with pytest.raises(ValueError, match="voorbij de schemabreedte"):
+        read_ro(bron)
