@@ -37,7 +37,9 @@ workflow; DUO kan de PDF opnieuw genereren.
    `test_pve_versie.py` controleren dat PDF, manifest en schema's kloppen.
 5. Werk `docs/waardenlijsten.md` en de pagina's onder `docs/recordtypes/` bij waar het schema of de
    waardenlijst veranderde. `test_docs_waardenlijsten.py` toetst de waarden en geldigheidsdata van de
-   waardenlijsten tegen `waardenlijsten.toml`; de beschrijvingen blijven handwerk.
+   waardenlijsten tegen `waardenlijsten.toml`; `test_docs_recordtypes.py` toetst de veldnamen en
+   posities in de tabellen van de recordtypepagina's tegen `ro_schema.toml` en
+   `grondslag_schema.toml`. De beschrijvingen (definitie, voorbeeldwaarde) blijven handwerk.
 
 ## 4.8.2 → 4.8.3 (12-05-2026)
 
