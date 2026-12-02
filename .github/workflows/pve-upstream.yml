@@ -1,21 +1,72 @@
 name: PvE upstream
 
 # Signaleert een nieuwe PvE-versie op duo.nl (#299). Bewust los van CI: het heeft
-# netwerk nodig en mag een PR niet blokkeren; een rode run is de melding.
+# netwerk nodig en mag een PR niet blokkeren. Een afwijking (exit 3 van het
+# script) maakt een Nederlands issue met label pve-upstream aan, geen rode run;
+# een kapotte check (exit 1 of 2) blijft rood.
 on:
   schedule:
     - cron: "0 6 * * 1"
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Toon de issuetekst in de log, maak niets aan"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
+  issues: write
 
 jobs:
   versie:
     runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      DRY_RUN: ${{ inputs.dry_run == true && 'true' || 'false' }}
+      LABEL: pve-upstream
     steps:
       - uses: actions/checkout@v4
       - name: Install uv
         uses: astral-sh/setup-uv@v5
       - name: Vergelijk met duo.nl
-        run: uv run --with pypdf python scripts/controleer_pve_upstream.py
+        id: check
+        run: |
+          set +e
+          uv run --with pypdf python scripts/controleer_pve_upstream.py \
+            --json "$RUNNER_TEMP/issue.json"
+          code=$?
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          # 3 = afwijking gevonden (geen fout); 1 en 2 = de check zelf is stuk.
+          if [ "$code" -ne 0 ] && [ "$code" -ne 3 ]; then exit "$code"; fi
+      - name: Issue voor een afwijking
+        if: steps.check.outputs.code == '3'
+        run: |
+          titel=$(jq -r .titel "$RUNNER_TEMP/issue.json")
+          jq -r .body "$RUNNER_TEMP/issue.json" > "$RUNNER_TEMP/body.md"
+          open=$(gh issue list --label "$LABEL" --state open --json number --jq '.[0].number // empty')
+          if [ -n "$open" ]; then
+            echo "Open issue #$open met label $LABEL: geen nieuw issue."
+            # Hooguit een comment per week, herkenbaar aan de markering.
+            week=$(date -u -d '7 days ago' +%Y-%m-%dT%H:%M:%SZ)
+            recent=$(gh issue view "$open" --json comments --jq \
+              "[.comments[] | select(.body | contains(\"<!-- pve-upstream-check -->\")) | select(.createdAt > \"$week\")] | length")
+            if [ "$recent" -gt 0 ]; then echo "Al een controle-comment in de afgelopen week."; exit 0; fi
+            comment="<!-- pve-upstream-check -->
+          Controle van $(date -u +%d-%m-%Y): DUO wijkt nog steeds af van de basis van de schema's."
+            if [ "$DRY_RUN" = true ]; then
+              echo "DROOGLOOP: zou commentaar plaatsen op #$open:"; echo "$comment"
+            else
+              gh issue comment "$open" --body "$comment"
+            fi
+            exit 0
+          fi
+          if [ "$DRY_RUN" = true ]; then
+            echo "DROOGLOOP: zou dit issue aanmaken met label $LABEL"
+            echo "Titel: $titel"; echo "-----"; cat "$RUNNER_TEMP/body.md"
+            exit 0
+          fi
+          gh label create "$LABEL" --color 1d76db \
+            --description "Nieuwe PvE-versie of afwijking bij DUO" 2>/dev/null || true
+          gh issue create --title "$titel" --body-file "$RUNNER_TEMP/body.md" --label "$LABEL"
