@@ -46,7 +46,9 @@ GRONDSLAG_IP_MBO _ 99XX _ EEJJMMDD _ SSSS .csv
 
 ## Recordvolgorde
 
-![Recordvolgorde van het GRONDSLAG-IP-bestand: VLP (voorlooprecord) opent het bestand; daarna per persoon een PER-record met ISG-inschrijvingen (elk gevolgd door ISP, ISE, BPV en BII) en DIP-diploma's (elk gevolgd door AMO, GEO, KZD en BID); SLR (sluitrecord) sluit het bestand af.](../diagrammen/grondslag-ip-recordvolgorde.svg)
+[![Recordvolgorde van het GRONDSLAG-IP-bestand: VLP (voorlooprecord) opent het bestand; daarna per persoon een PER-record met ISG-inschrijvingen (elk gevolgd door ISP, ISE, BPV en BII) en DIP-diploma's (elk gevolgd door AMO, GEO, KZD en BID); SLR (sluitrecord) sluit het bestand af.](../diagrammen/grondslag-ip-recordvolgorde.svg)](../diagrammen/grondslag-ip-recordvolgorde.svg)
+
+*Klik op het diagram om het op ware grootte te openen.*
 
 Per persoon (`PER`):
 

@@ -48,7 +48,9 @@ RO _ 99XX _ EEJJMMDD _ EEJJMMDD .CSV
 
 ## Recordvolgorde
 
-![Recordvolgorde van het RO-bestand: VLP (voorlooprecord) opent het bestand; daarna per persoon een PER-record met ISG-inschrijvingen (elk gevolgd door ISP, ISE en BPV) en DIP-diploma's (elk gevolgd door AMO, GEO en KZD); SLR (sluitrecord) sluit het bestand af.](../diagrammen/ro-recordvolgorde.svg)
+[![Recordvolgorde van het RO-bestand: VLP (voorlooprecord) opent het bestand; daarna per persoon een PER-record met ISG-inschrijvingen (elk gevolgd door ISP, ISE en BPV) en DIP-diploma's (elk gevolgd door AMO, GEO en KZD); SLR (sluitrecord) sluit het bestand af.](../diagrammen/ro-recordvolgorde.svg)](../diagrammen/ro-recordvolgorde.svg)
+
+*Klik op het diagram om het op ware grootte te openen.*
 
 Per persoon (`PER`):
 

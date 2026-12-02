@@ -4,7 +4,11 @@
   "flowchart": {
     "htmlLabels": false,
     "curve": "basis",
-    "useMaxWidth": false
+    "useMaxWidth": false,
+    "wrappingWidth": 180,
+    "nodeSpacing": 20,
+    "rankSpacing": 45,
+    "padding": 10
   },
   "themeVariables": {
     "fontFamily": "'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
