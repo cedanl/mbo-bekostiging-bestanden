@@ -46,6 +46,8 @@ backticks, bijvoorbeeld Datum einde gepland (`DatumEindGepland`). `PGN` en
 `Inschrijvingsvolgnummer` (GRONDSLAG) zijn de vaste uitzonderingen. De test
 `tests/test_docs_recordtypes.py` toetst de namen en posities tegen de schema's.
 
+Vanaf PvE 4.9 heet BRIN in het PvE *Instellingscode*, Opleidingcode *Erkende opleidingscode* en Vestiging/BrinVolgnummer *Vestigingscode*; posities, lengtes en V/O zijn gelijk. Deze repo behoudt de namen `BRIN` en `Opleidingcode` (zie [PvE-versies](../pve-wijzigingen.md)).
+
 ## Consistente velden
 
 De volgende velden komen in bijna elk recordtype voor en hebben altijd dezelfde betekenis:
