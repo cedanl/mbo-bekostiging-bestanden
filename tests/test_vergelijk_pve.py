@@ -44,7 +44,7 @@ def _pdf(
 ) -> Path:
     """Minimale PDF met per pagina een kopregel, ``Pagina N van M`` en de regels."""
     from pypdf import PdfWriter
-    from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
+    from pypdf.generic import ContentStream, DictionaryObject, NameObject
 
     font = DictionaryObject(
         {
@@ -61,7 +61,7 @@ def _pdf(
         )
         tekst = [kop, f"Pagina {nummer} van {totaal}", *regels]
         operatoren = " T* ".join(f"({regel}) Tj" for regel in tekst)
-        inhoud = DecodedStreamObject()
+        inhoud = ContentStream(None, None)
         inhoud.set_data(f"BT /F1 10 Tf 14 TL 50 750 Td {operatoren} ET".encode())
         pagina.replace_contents(inhoud)
     schrijver.write(pad)
