@@ -62,8 +62,9 @@ CHART_DOCS: dict[str, dict] = {
             "schooljaar), de teller `_jr_teller` (daarvan gediplomeerd in dat "
             "schooljaar); beide berekent de pipeline, het dashboard telt alleen op "
             "(`indicatoren.rendement`).  Daarna gelden de **populatieregels** "
-            "(bijlage 3): leerwegen bol/bol-dt/bbl/ex (OVO en ODT buiten "
-            "beschouwing) en niveaus ≥ 2.  **JR = teller / noemer × 100** per "
+            "(bijlage 3): alle leertrajecten behalve OVO en ODT (dus ook LBD en "
+            "LBV vanaf 2027, tot het besluit in #464) en niveaus ≥ 2.  "
+            "**JR = teller / noemer × 100** per "
             "schooljaar × niveau, met de DUO-normen uit `metadata/normen.toml` "
             "ernaast."
         ),

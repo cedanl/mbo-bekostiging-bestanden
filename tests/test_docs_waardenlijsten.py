@@ -22,17 +22,28 @@ SECTIES = {
     "status_bepaling_bekostigingsstatus": "Status bepaling bekostigingsstatus",
     "bekostigingstype": "Bekostiging (VLP GRONDSLAG)",
 }
+# Domein met alleen een `patroon` -> kop op de pagina (#468). De PvE-lijst staat
+# op de pagina ter informatie; de pipeline toetst alleen het formaat.
+SECTIES_PATROON = {
+    "leerroute": "Leerroute",
+    "reden_uitschrijving": "Reden uitschrijving",
+}
+ALLEEN_FORMAAT = "controleert de pipeline alleen het formaat"
 
 
 def _toml() -> dict:
     return tomllib.loads((SCHEMA_DIR / "waardenlijsten.toml").read_text("utf-8"))
 
 
-def _sectie(kop: str) -> list[str]:
+def _sectietekst(kop: str) -> str:
     tekst = PAGINA.read_text(encoding="utf-8")
     m = re.search(rf"^## {re.escape(kop)}\n(.*?)(?=^## |\Z)", tekst, re.M | re.S)
     assert m, f"Sectie '{kop}' ontbreekt in {PAGINA}"
-    return [r for r in m.group(1).splitlines() if r.startswith("| `")]
+    return m.group(1)
+
+
+def _sectie(kop: str) -> list[str]:
+    return [r for r in _sectietekst(kop).splitlines() if r.startswith("| `")]
 
 
 def _waarde(rij: str) -> str:
@@ -63,3 +74,17 @@ def test_geldigheidsdata_op_de_pagina_zijn_die_uit_de_toml():
                 assert _datum(gelding["tot"]) in rijen[waarde], f"{domein} {waarde}"
             elif domein == "leertraject":
                 assert rijen[waarde].rstrip(" |").endswith("—"), f"{waarde} loopt door"
+
+
+def test_lijsten_met_alleen_een_patroon_zeggen_dat_en_passen_erin():
+    domeinen = _toml()["domein"]
+    for domein, kop in SECTIES_PATROON.items():
+        assert "waarden" not in domeinen[domein], f"{domein}: nu een lijst, toets hem"
+        patroon = re.compile(domeinen[domein]["patroon"])
+        rijen = _sectie(kop)
+        assert rijen, kop
+        for rij in rijen:
+            assert patroon.match(_waarde(rij)), f"{kop}: {rij}"
+            assert re.search(r"\d{2}-\d{2}-\d{4}", rij), f"{kop}: geen datum in {rij}"
+        # Proza mag over regels breken.
+        assert ALLEEN_FORMAAT in " ".join(_sectietekst(kop).split()), kop
