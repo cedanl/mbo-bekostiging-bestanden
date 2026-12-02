@@ -6,6 +6,10 @@ icon: lucide/table-2
 
 Alle CSV-bestanden (RO en GRONDSLAG IP MBO) zijn opgebouwd uit records zonder kolomkoppen. Het eerste veld van elke regel is altijd de **recordtype-code**.
 
+Een PvE-versie kan een recordtype hernoemen. Vanaf PvE 4.9 heet `AMO` `BGO`; de indeling is gelijk.
+Het schema noemt zo'n code als alias (`aliassen`) bij het recordtype, en de ingest leest beide codes in
+hetzelfde frame ([AMO](amo.md)).
+
 ## Overzicht
 
 | Code | Naam | RO | GRONDSLAG | Beschrijving |
@@ -19,9 +23,10 @@ Alle CSV-bestanden (RO en GRONDSLAG IP MBO) zijn opgebouwd uit records zonder ko
 | `BII` | Bekostigingsinformatie inschrijving | | ✓ | Teldatum, factoren, deelnemerswaarde |
 | `DIP` | Diploma | ✓ | ✓ | Opleiding, behaaldatum, bekostigbaarheidsindicatie |
 | `BID` | Bekostigingsinformatie diploma | | ✓ | Niveau, factoren, diplomawaarde |
-| `AMO` | AMvB-onderdeel | ✓ | ✓ | Examenonderdeel bij diploma of los |
+| `AMO` | AMvB-onderdeel; vanaf PvE 4.9 `BGO`, Beroepsgericht-onderdeel | ✓ | ✓ | Examenonderdeel bij diploma of los |
 | `GEO` | Generiek examenonderdeel | ✓ | ✓ | Taal- en rekenresultaten |
 | `KZD` | Keuzedeel | ✓ | ✓ | Keuzedeelresultaten |
+| `PVG` | Praktijkverklaring (vanaf PvE 4.9) | ✓ | ✓ | Praktijkverklaring per persoon; alleen in de brondata |
 | `SLR` | Sluitrecord | ✓ | ✓ | Laatste record; tellingen per recordtype |
 
 ## Veldnotatie

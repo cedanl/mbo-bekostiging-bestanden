@@ -122,7 +122,7 @@ KZD-resultaten per inschrijving; `Behaald` (bool) is exact bepaald uit de waarde
 - **Grain:** AMO-resultaat
 - **Sleutel:** `levering` + `_persoon_id` + `Inschrijvingvolgnummer` + `Resultaatvolgnummer`
 
-AMvB-onderdelen per inschrijving
+AMvB-onderdelen per inschrijving. Vanaf PvE 4.9 heet het recordtype `BGO` (Beroepsgericht-onderdeel); AMO- en BGO-regels komen beide in deze tabel, de naam blijft `fact_amo` ([AMO](recordtypes/amo.md), #460)
 
 ### `fact_geo`
 
@@ -150,7 +150,7 @@ Diplomawaarde-bijdragen (`BijdrageDiplomawaarde`) per behaald diploma; `Bron` = 
 - **Grain:** Leveringsbestand
 - **Sleutel:** `levering`
 
-Elke verwerkte levering, met VLP + SLR metadata (leveringsdatum, aantallen zoals `AantalBII`/`AantalBID`) waar het bestand die heeft; bij TBGI (XML) zijn die velden leeg. Observatievenster (#211): `Peilgrens` (laatste waarneembare datum), `Peilgrens_bron` (`DatumEindePeriode`, `DatumAanmaak` of bij TBGI `Teldatum`) en `Laatste_peildatum` (laatste 1 oktober die de levering kan waarnemen). Zelfde `levering`-labels als in de feiten en `quality.json`. Na `run_star` ook het ruwe bronbestand (#300): `Bronbestand` (naam, geen pad), `Bronbestand_sha256` en `PvE_versie` (de `schema_version` van het schema waarmee het is ingelezen); leeg voor prepared-mappen van vóór #300
+Elke verwerkte levering, met VLP + SLR metadata (leveringsdatum, aantallen zoals `AantalBII`/`AantalBID`, vanaf PvE 4.9 `AantalPVG`) waar het bestand die heeft; bij TBGI (XML) zijn die velden leeg. Observatievenster (#211): `Peilgrens` (laatste waarneembare datum), `Peilgrens_bron` (`DatumEindePeriode`, `DatumAanmaak` of bij TBGI `Teldatum`) en `Laatste_peildatum` (laatste 1 oktober die de levering kan waarnemen). Zelfde `levering`-labels als in de feiten en `quality.json`. Na `run_star` ook het ruwe bronbestand (#300): `Bronbestand` (naam, geen pad), `Bronbestand_sha256` en `PvE_versie` (de `schema_version` van het schema waarmee het is ingelezen); leeg voor prepared-mappen van vóór #300
 
 ### `meta_koppelkeuzes`
 
@@ -172,6 +172,13 @@ Herkomst van de referentietabellen in `metadata/` uit `metadata/referentiedata.j
 - **Sleutel:** `levering`, `vervangen_door`, `reden`
 
 Vervangen leveringen: aantal inschrijvingen en ISP-perioden dat door een recentere levering is vervangen; leeg zonder overlap
+
+### Alleen in de brondata: `PVG`
+
+Praktijkverklaringen (recordtype `PVG`, nieuw in PvE 4.9) staan in de brondata (`PVG.parquet` in
+`02-prepared`, RO en GRONDSLAG), gepseudonimiseerd zoals de andere recordtypes. Het star schema heeft er nog
+geen tabel voor; die volgt na een besluit (#465). De dekking in `quality.json` noemt PVG met een verklaring en
+zonder ernst ([PVG](recordtypes/pvg.md)).
 
 
 ## Attributen en koppelingen

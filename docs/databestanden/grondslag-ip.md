@@ -46,7 +46,7 @@ GRONDSLAG_IP_MBO _ 99XX _ EEJJMMDD _ SSSS .csv
 
 ## Recordvolgorde
 
-[![Recordvolgorde van het GRONDSLAG-IP-bestand: VLP (voorlooprecord) opent het bestand; daarna per persoon een PER-record met ISG-inschrijvingen (elk gevolgd door ISP, ISE, BPV en BII) en DIP-diploma's (elk gevolgd door AMO, GEO, KZD en BID); SLR (sluitrecord) sluit het bestand af.](../diagrammen/grondslag-ip-recordvolgorde.svg)](../diagrammen/grondslag-ip-recordvolgorde.svg)
+[![Recordvolgorde van het GRONDSLAG-IP-bestand: VLP (voorlooprecord) opent het bestand; daarna per persoon een PER-record met ISG-inschrijvingen (elk gevolgd door ISP, ISE, BPV en BII) en DIP-diploma's (elk gevolgd door AMO/BGO, GEO, KZD en BID), en vanaf PvE 4.9 PVG-praktijkverklaringen; SLR (sluitrecord) sluit het bestand af.](../diagrammen/grondslag-ip-recordvolgorde.svg)](../diagrammen/grondslag-ip-recordvolgorde.svg)
 
 *Klik op het diagram om het op ware grootte te openen.*
 
@@ -63,6 +63,14 @@ Per persoon (`PER`):
     - Nul of meer `KZD`-records
     - Nul of meer `BID`-records
 3. Nul of meer losse `AMO`, `GEO`, `KZD`-records
+4. Vanaf PvE 4.9: nul of meer `PVG`-records (praktijkverklaring)
+
+!!! note "PvE 4.9: BGO en PVG"
+    PvE 4.9 (§17.5) noemt het recordtype `AMO` voortaan `BGO` (Beroepsgericht-onderdeel), met dezelfde
+    velden. De ingest leest beide codes in hetzelfde `AMO`-frame (zie
+    [Ontwerpkeuzes](../ontwerpkeuzes.md#bgo-als-alias-van-amo)). Nieuw is `PVG`, de praktijkverklaring;
+    die staat alleen in de brondata, met het PGN gepseudonimiseerd zoals bij de andere recordtypes. Het
+    sluitrecord telt de PVG-records in een extra laatste veld (`AantalPVG`).
 
 ## Recordtypes
 
@@ -77,9 +85,10 @@ Per persoon (`PER`):
 | `BII` | Bekostigingsinformatie inschrijving | ✓ | Teldatum, factoren, bijdrage deelnemerswaarde |
 | `DIP` | Diploma | | Opleiding, behaaldatum, indicatie bekostigbaar |
 | `BID` | Bekostigingsinformatie diploma | ✓ | Niveau, factoren, bijdrage diplomawaarde |
-| `AMO` | AMvB-onderdeel | | Examenonderdeel bij diploma of los |
+| `AMO` / `BGO` | AMvB-onderdeel; vanaf PvE 4.9 Beroepsgericht-onderdeel | | Examenonderdeel bij diploma of los |
 | `GEO` | Generiek examenonderdeel | | Taal/rekenen resultaten |
 | `KZD` | Keuzedeel | | Keuzedeel resultaten |
+| `PVG` | Praktijkverklaring (vanaf PvE 4.9) | | Praktijkverklaring per persoon; alleen in de brondata |
 | `SLR` | Sluitrecord | | Tellingen per recordtype |
 
 ## Sorteerorde

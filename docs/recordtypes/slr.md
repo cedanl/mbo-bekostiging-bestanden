@@ -4,6 +4,16 @@
 
 Het SLR-record is altijd het **laatste record** in het bestand. Het bevat tellingen van alle recordtypen in het bestand.
 
+!!! note "PvE 4.9: AantalPVG"
+    Vanaf PvE 4.9 heeft het sluitrecord een extra laatste veld met het aantal PVG-records
+    ([praktijkverklaringen](pvg.md)): veld 11 in RO, veld 13 in GRONDSLAG. Het PvE stelt het verplicht, maar een
+    levering volgens PvE 4.8.3 heeft het niet; het schema noemt het daarom een optioneel achterveld
+    (`optionele_achtervelden`). Is het gevuld, dan reconcilieert `quality.json` het met het aantal
+    ingelezen PVG-regels, zoals de andere tellers; ontbreekt het, dan is er niets te reconciliëren en
+    volgt geen melding. Een gevuld veld ná `AantalPVG` blijft een fout. PvE 4.9 noemt de AMO-teller
+    "Totaal aantal Beroepsgerichte-onderdelen" (was: AMvB-onderdelen); de kolom blijft `AantalAMO` en
+    telt AMO- en BGO-regels samen ([AMO](amo.md)).
+
 ### RO-variant
 
 | Pos | Veld | Verplicht | Formaat | Definitie | Voorbeeldwaarde |
@@ -15,9 +25,10 @@ Het SLR-record is altijd het **laatste record** in het bestand. Het bevat tellin
 | 5 | Totaal aantal periodes extra ondersteuning (`AantalISE`) | Ja | N12 | Aantal ISE-records | `2` |
 | 6 | Totaal aantal BPV's (`AantalBPV`) | Ja | N12 | Aantal BPV-records | `28260` |
 | 7 | Totaal aantal diploma's (`AantalDIP`) | Ja | N12 | Aantal DIP-records | `4696` |
-| 8 | Totaal aantal AMvB-onderdelen (`AantalAMO`) | Ja | N12 | Aantal AMO-records | `133` |
+| 8 | Totaal aantal AMvB-onderdelen; vanaf PvE 4.9 Beroepsgerichte-onderdelen (`AantalAMO`) | Ja | N12 | Aantal AMO-/BGO-records | `133` |
 | 9 | Totaal aantal generieke examenonderdelen (`AantalGEO`) | Ja | N12 | Aantal GEO-records | `11758` |
 | 10 | Totaal aantal keuzedelen (`AantalKZD`) | Ja | N12 | Aantal KZD-records | `11511` |
+| 11 | Totaal aantal praktijkverklaringen (`AantalPVG`) | Ja, vanaf PvE 4.9 | N12 | Aantal PVG-records; ontbreekt vóór PvE 4.9 | `0` |
 
 **Voorbeeld:**
 ```
@@ -38,9 +49,10 @@ SLR|16616|19859|31053|2|28260|4696|133|11758|11511
 | 7 | Aantal BII-records (`AantalBII`) | Ja | N10 | | `0` |
 | 8 | Aantal DIP-records (`AantalDIP`) | Ja | N10 | | `3238` |
 | 9 | Aantal BID-records (`AantalBID`) | Ja | N10 | | `0` |
-| 10 | Aantal AMO-records (`AantalAMO`) | Ja | N10 | | `86` |
+| 10 | Aantal AMO-records; vanaf PvE 4.9 Beroepsgerichte-onderdelen (`AantalAMO`) | Ja | N10 | Aantal AMO-/BGO-records | `86` |
 | 11 | Aantal GEO-records (`AantalGEO`) | Ja | N10 | | `7302` |
 | 12 | Aantal KZD-records (`AantalKZD`) | Ja | N10 | | `7622` |
+| 13 | Aantal PVG-records (`AantalPVG`) | Ja, vanaf PvE 4.9 | N10 | Ontbreekt vóór PvE 4.9 | `0` |
 
 **Voorbeeld:**
 ```

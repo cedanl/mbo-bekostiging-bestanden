@@ -2,7 +2,7 @@
 
 Het BID-record bevat de **bekostigingsinformatie voor een diploma**. Dit record is uniek voor de GRONDSLAG IP MBO en komt niet voor in het RO.
 
-BID-records volgen direct na het bijbehorende DIP-block (na AMO-, GEO- en KZD-records). Per diploma is er maximaal één BID-record.
+BID-records volgen direct na het bijbehorende DIP-block (na AMO-/BGO-, GEO- en KZD-records). Per diploma is er maximaal één BID-record.
 
 ## Velden (GRONDSLAG IP)
 
