@@ -3,7 +3,8 @@
   "htmlLabels": false,
   "flowchart": {
     "htmlLabels": false,
-    "curve": "basis"
+    "curve": "basis",
+    "useMaxWidth": false
   },
   "themeVariables": {
     "fontFamily": "'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
