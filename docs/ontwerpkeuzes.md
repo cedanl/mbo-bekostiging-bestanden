@@ -649,11 +649,11 @@ bouwt verder op de brondata.
 
 **Alternatief:** Alle leertrajecten meetellen
 
-**Gevolg:** OVO- en ODT-inschrijvingen tellen niet mee in rendement en oordeel
+**Gevolg:** OVO- en ODT-inschrijvingen tellen niet mee in rendement en oordeel. `LBD` en `LBV` (PvE 4.9.1, vanaf 01-08-2027) staan niet in bijlage 3 en tellen mee, tot #464 anders besluit
 
-**Code:** `app/indicatoren.populatie_regele_filter`
+**Code:** `indicatoren.populatie_regele_filter`
 
-**Issue:** #286
+**Issue:** #286, #463
 
 ### DR-teller
 

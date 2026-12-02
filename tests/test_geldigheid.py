@@ -39,6 +39,35 @@ def test_bol_dt_is_geldig_tot_en_met_31_juli_2023(datum, buiten):
         assert afwijking["Leertraject"]["buiten_geldigheid"] == 1
 
 
+def _toets_tbgi(veld: str, waarden: list[str], data: list[date | None]) -> dict:
+    """Als ``_toets``, maar voor TBG-i: recordtype en peildatum ``Teldatum``."""
+    ruw = {"Teldatum": pl.DataFrame({veld: waarden})}
+    getypeerd = {
+        "Teldatum": pl.DataFrame({"Teldatum": data}, schema={"Teldatum": pl.Date})
+    }
+    return controleer_waardedomeinen(ruw, "tbgi", getypeerd).get("Teldatum", {})
+
+
+@pytest.mark.parametrize("waarde", ["LBD", "LBV"])
+@pytest.mark.parametrize("toets", [_toets, _toets_tbgi], ids=["isp", "tbgi"])
+@pytest.mark.parametrize(
+    ("datum", "buiten"),
+    [(date(2027, 7, 31), True), (date(2027, 8, 1), False), (date(2030, 8, 1), False)],
+)
+def test_lbd_en_lbv_zijn_geldig_vanaf_1_augustus_2027(toets, waarde, datum, buiten):
+    """PvE 4.9.1 §10.1.5.2 (p. 85, #463): geldig bij inschrijvingen vanaf
+    01-08-2027, zonder einddatum. Ervoor is het een geldigheidsmelding, geen
+    domeinschending (#360)."""
+    afwijking = toets("Leertraject", [waarde], [datum])
+    assert ("Leertraject" in afwijking) is buiten
+    if buiten:
+        assert afwijking["Leertraject"] == {
+            "aantal": 0,
+            "ernst": "warning",
+            "buiten_geldigheid": 1,
+        }
+
+
 def test_alleen_buiten_geldigheid_is_geen_domeinschending():
     """#360: de waarde zit in het domein; alleen het venster klopt niet. Dat is
     ook bij een error-domein hooguit een warning (historisch geldige waarde)."""
@@ -119,3 +148,16 @@ def test_alleen_waarden_uit_het_domein_hebben_een_periode():
     for naam in ("leertraject", "leerroutefase"):
         domein = waardedomein(naam)
         assert set(domein["geldigheid"]) <= set(domein["waarden"])
+
+
+def test_leertraject_kent_lbd_en_lbv_vanaf_2027_zonder_einddatum():
+    """PvE 4.9.1 §10.1.5.2 (#463). OVO en ODT krijgen géén einddatum: "alleen
+    bij inschrijfdatum vóór 01-08-2027" is in het PvE een berichtcontrole
+    (p. 82), geen datum in de waardenlijst."""
+    domein = waardedomein("leertraject")
+    for waarde in ("LBD", "LBV"):
+        assert waarde in domein["waarden"]
+        assert domein["geldigheid"][waarde] == {"vanaf": date(2027, 8, 1)}
+    for waarde in ("OVO", "ODT"):
+        assert "tot" not in domein["geldigheid"][waarde]
+    assert domein["buiten_indicatorpopulatie"] == ["OVO", "ODT"]
