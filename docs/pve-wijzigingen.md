@@ -63,6 +63,22 @@ De afwijkingen van het PvE die echte leveringen hebben (GRONDSLAG-VLP met BRIN,
 RO-DIP met positie 7) bestaan in beide versies; de ingest herkent beide layouts
 (#236, #321).
 
+## 4.8.3 → 4.9 → 4.9.1
+
+4.9 is gedateerd 30-01-2026, ouder dan de basis 4.8.3 (12-05-2026); de repo
+heeft 4.9 nooit verwerkt. Bestanden zijn positioneel, dus de hernoemingen
+raken het inlezen niet.
+
+| Wijziging | PvE-§ | Besluit |
+|---|---|---|
+| Hernoemingen: BRIN → Instellingscode, Opleidingcode → ErkendeOpleidingscode, Vestiging/BrinVolgnummer → Vestigingscode, "Opleidingcode diploma" → "Erkende opleidingscode diploma" (posities, lengtes en V/O gelijk) | revisietabel, RO, GRONDSLAG | Alleen documenteren (#466). De interne namen `BRIN` en `Opleidingcode` blijven; hernoemen breekt downstream (#465, wacht op besluit). Inlezen en schema's: #460-#462; waardenlijsten: #463, #468; tooling: #467 |
+| Nieuwe controle op dubbele resultaten onder Diploma | 10.1.13 | Geen. Berichtcontrole |
+| Controle op geldigheid resultaatcode op datum behalen | 10.1.13, 10.1.15 | Geen. Berichtcontrole |
+| Aangepaste leeftijdscontrole (geen maximum van 70 jaar, minimum 13 jaar bij doorlopende/geïntegreerde leerroute) | 7.4.1 | Geen. Berichtcontrole; de repo heeft geen leeftijdscontrole |
+
+4.9.1 (01-10-2026) bevat alleen berichtcontroles van DUO's uitwisseling: er
+komen geen velden of waarden in de bestanden bij.
+
 ## Lege elementen in TBG-i-leveringen
 
 Het PvE (§16) beschrijft per inschrijving een `<Teldatum>` met gevulde
