@@ -196,7 +196,7 @@ domeinen = { Opleidingcode = "opleidingcode", Onderwijsaanbieder = "onderwijsaan
 verplicht = true
 single_row  = true
 # AantalAMO: PvE >= 4.9 "Totaal aantal Beroepsgerichte-onderdelen" (BGO, #460).
-# AantalPVG: veld 11 vanaf PvE 4.9 (§15.5.12); een 4.8.3-levering heeft het
+# AantalPVG: veld 11 vanaf PvE 4.9 (§15.5.12); een oudere levering heeft het
 # niet, dus optioneel (#462).
 fields = [
     "Recordsoort", "AantalPER", "AantalISG", "AantalISP",
