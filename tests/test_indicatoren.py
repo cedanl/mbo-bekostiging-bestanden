@@ -257,16 +257,33 @@ def _inschrijvingen_met_leerweg_niveau():
     """Alleen codes uit ``domein.leertraject`` (#286: eerder verzonnen OV/OD)."""
     return pl.DataFrame(
         {
-            "Leertraject": ["OVO", "ODT", "EX", "BOL", "BBL", "BOL_DT"],
-            "Niveau": ["MBO-2", "MBO-4", "MBO-3", "MBO-2", "MBO-3", "MBO-4"],
+            "Leertraject": ["OVO", "ODT", "EX", "BOL", "BBL", "BOL_DT", "LBD", "LBV"],
+            "Niveau": [
+                "MBO-2",
+                "MBO-4",
+                "MBO-3",
+                "MBO-2",
+                "MBO-3",
+                "MBO-4",
+                "MBO-2",
+                "MBO-3",
+            ],
         }
     )
 
 
 def test_populatie_filter_verwijdert_ovo_en_odt():
-    """Bijlage 3: OVO en ODT vallen buiten de indicatorpopulatie; EX niet."""
+    """Bijlage 3: OVO en ODT vallen buiten de indicatorpopulatie; EX niet.
+    LBD en LBV (PvE 4.9.1) tellen mee tot het besluit in #464 anders bepaalt."""
     result = populatie_regele_filter(_inschrijvingen_met_leerweg_niveau())
-    assert result["Leertraject"].to_list() == ["EX", "BOL", "BBL", "BOL_DT"]
+    assert result["Leertraject"].to_list() == [
+        "EX",
+        "BOL",
+        "BBL",
+        "BOL_DT",
+        "LBD",
+        "LBV",
+    ]
 
 
 def test_uitgesloten_leertrajecten_bestaan_in_het_waardedomein():

@@ -315,7 +315,7 @@
       "properties": {
         "pve_versie": {
           "type": "string",
-          "description": "Gebruikte PvE-bron versie, bijv. 4.8.3 (#364)"
+          "description": "Gebruikte PvE-bron versie, bijv. 4.9.1 (#364)"
         },
         "pve_bron_integriteit": {
           "enum": ["pass", "fail"],

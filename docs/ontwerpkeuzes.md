@@ -36,7 +36,7 @@ bouwt verder op de brondata.
 
 ### PvE-versie staat in één manifest
 
-**Keuze:** De **PvE-versie** staat alleen in `metadata/pve_bron.json`, met de sha256 van de beknopte extractie; schema's herhalen haar niet. Een nieuwe versie gaat via `scripts/vergelijk_pve.py` (per pagina, zonder versiestrings)
+**Keuze:** De **PvE-versie** staat alleen in `metadata/pve_bron.json`, met de sha256 van de beknopte extractie; schema's herhalen haar niet. Een nieuwe versie gaat via `scripts/vergelijk_pve.py` (per pagina, gekoppeld op paragraafkop, zonder versie, kopdatum en paginanummer; #467)
 
 **Waarom:** Versies stonden in drie schema's en het manifest, en een upgrade was een handmatige doorloop
 
@@ -677,11 +677,11 @@ bouwt verder op de brondata.
 
 **Alternatief:** Alle leertrajecten meetellen
 
-**Gevolg:** OVO- en ODT-inschrijvingen tellen niet mee in rendement en oordeel
+**Gevolg:** OVO- en ODT-inschrijvingen tellen niet mee in rendement en oordeel. `LBD` en `LBV` (PvE 4.9.1, vanaf 01-08-2027) staan niet in bijlage 3 en tellen mee, tot #464 anders besluit
 
-**Code:** `app/indicatoren.populatie_regele_filter`
+**Code:** `indicatoren.populatie_regele_filter`
 
-**Issue:** #286
+**Issue:** #286, #463
 
 ### DR-teller
 

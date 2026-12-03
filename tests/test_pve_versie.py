@@ -19,11 +19,15 @@ METADATA = Path("src/mbo_bekostiging_bestanden/metadata")
 SCHEMAS = sorted(METADATA.glob("*_schema.toml"))
 
 
-def _pdf_versie() -> str:
+def _pdf_kop() -> tuple[str, str]:
+    """``(versie, datum)`` uit de kopregel; sinds 4.9.1 noemt die alleen "4.9"."""
     tekst = PdfReader(PDF).pages[1].extract_text()
-    match = re.search(r"DUO versie (\d+\.\d+\.\d+)", tekst)
-    assert match, "PvE-versie niet gevonden in de footer van de PDF"
-    return match.group(1)
+    match = re.search(
+        r"DUO versie (\d+(?:\.\d+){1,2})\s+(\d{2})-(\d{2})-(\d{4})", tekst
+    )
+    assert match, "PvE-versie niet gevonden in de kopregel van de PDF"
+    versie, dag, maand, jaar = match.groups()
+    return versie, f"{jaar}-{maand}-{dag}"
 
 
 def test_er_zijn_schemas():
@@ -35,7 +39,9 @@ def test_er_zijn_schemas():
 
 
 def test_manifest_noemt_de_versie_van_de_pdf():
-    assert pve_bron()["versie"] == _pdf_versie()
+    versie, datum = _pdf_kop()
+    assert f"{pve_bron()['versie']}.".startswith(f"{versie}.")
+    assert pve_bron()["datum"] == datum
 
 
 @pytest.mark.parametrize("schema", SCHEMAS, ids=lambda p: p.stem)
