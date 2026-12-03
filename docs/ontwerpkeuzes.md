@@ -36,7 +36,7 @@ bouwt verder op de brondata.
 
 ### PvE-versie staat in één manifest
 
-**Keuze:** De **PvE-versie** staat alleen in `metadata/pve_bron.json`, met de sha256 van de beknopte extractie; schema's herhalen haar niet. Een nieuwe versie gaat via `scripts/vergelijk_pve.py` (per pagina, zonder versiestrings)
+**Keuze:** De **PvE-versie** staat alleen in `metadata/pve_bron.json`, met de sha256 van de beknopte extractie; schema's herhalen haar niet. Een nieuwe versie gaat via `scripts/vergelijk_pve.py` (per pagina, gekoppeld op paragraafkop, zonder versie, kopdatum en paginanummer; #467)
 
 **Waarom:** Versies stonden in drie schema's en het manifest, en een upgrade was een handmatige doorloop
 
