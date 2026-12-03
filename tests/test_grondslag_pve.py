@@ -1,8 +1,5 @@
 """GRONDSLAG-veldindeling positioneel getoetst tegen PvE 4.9.1 §17.5 (#127, #467).
 
-Plus de recordtypes die PvE 4.9 toevoegt of hernoemt, voor RO en GRONDSLAG:
-BGO (alias van AMO, #460), PVG (#461) en de SLR-teller ``AantalPVG`` (#462).
-
 De fixture bevat per recordtype één regel in PvE-volgorde met een herkenbare
 waarde per positie. Parsing is positioneel: een verkeerde veldvolgorde in
 ``grondslag_schema.toml`` zet waarden stil in de verkeerde kolom. De demo kan
@@ -13,11 +10,13 @@ een ``BRIN`` op positie 2 (zie de demo-levering). Deze fixture volgt die
 praktijkvariant; de officiële VLP zonder BRIN staat, met een oracle rechtstreeks
 uit §17.5, in ``tests/test_layoutvarianten.py`` (#236).
 
-PvE 4.9.1 vervangt AMO door BGO (Beroepsgericht-onderdeel, dezelfde posities)
-en voegt PVG (Praktijkverklaring) toe. Het schema kent die twee nog niet: dat
-hangt aan #460 (BGO) en #461 (PVG). Tot dan staan ze als ``xfail(strict)`` in
-``test_49_recordtypes_staan_op_pve_positie``; de AMO-fixture blijft de layout
-van leveringen van vóór 4.9.
+PvE 4.9.1 vervangt AMO door BGO (Beroepsgericht-onderdeel, dezelfde posities),
+voegt PVG (Praktijkverklaring) toe en geeft het SLR de teller ``AantalPVG``.
+Het schema leest BGO als alias in het AMO-frame (#460), kent PVG (#461) en
+``AantalPVG`` als optioneel achterveld (#462). De AMO-fixture blijft de layout
+van vóór 4.9; ``test_49_recordtypes_staan_op_pve_positie`` maakt er een
+4.9.1-levering van. De 4.9-fixtures onderaan toetsen RO en GRONDSLAG op
+veldnaam.
 """
 
 from datetime import date
@@ -28,6 +27,7 @@ import pytest
 
 from mbo_bekostiging_bestanden.decode import decode_frames, decode_grondslag
 from mbo_bekostiging_bestanden.ingest import read_grondslag, read_ro
+from mbo_bekostiging_bestanden.metadata import recordtype_per_code
 from mbo_bekostiging_bestanden.quality import tel_parseverlies
 
 FIXTURE = Path("tests/fixtures/grondslag_pve/GRONDSLAG_IP_MBO_97XX_20251119_2025.csv")
@@ -211,7 +211,6 @@ VERWACHT_49: dict[str, list[tuple[str, str]]] = {
         ("Onderwijsaanbieder", "101A001"),
     ],
 }
-_SCHEMA_49 = {"BGO": "#460", "PVG": "#461"}
 
 
 @pytest.fixture(scope="module")
@@ -245,24 +244,11 @@ def _levering_49(pad: Path) -> Path:
     return pad
 
 
-@pytest.mark.parametrize(
-    "recordtype",
-    [
-        pytest.param(
-            recordtype,
-            marks=pytest.mark.xfail(
-                strict=True,
-                raises=ValueError,
-                reason=f"grondslag_schema.toml kent {recordtype} nog niet ({issue})",
-            ),
-        )
-        for recordtype, issue in _SCHEMA_49.items()
-    ],
-)
+@pytest.mark.parametrize("recordtype", sorted(VERWACHT_49))
 def test_49_recordtypes_staan_op_pve_positie(tmp_path, recordtype):
-    """Positioneel, los van de veldnamen die #460/#461 kiezen."""
+    """Positioneel, los van de veldnamen; BGO landt via de alias in AMO (#460)."""
     ruw = read_grondslag(_levering_49(tmp_path / FIXTURE.name))
-    rij = ruw[recordtype].row(0)
+    rij = ruw[recordtype_per_code("grondslag")[recordtype]].row(0)
     assert rij[1:] == tuple(waarde for _, waarde in VERWACHT_49[recordtype])
 
 
@@ -336,8 +322,7 @@ VERWACHT_4_9: dict[tuple[str, str], list[tuple[str, str]]] = {
         ("Inschrijvingvolgnummer", "INS1"),
         ("Onderwijsaanbieder", "101A001"),
     ],
-    # Het PvE noemt veld 2 "PVG"; bedoeld is het PGN (N9), net als bij de
-    # andere GRONDSLAG-records.
+    # Veld 2 is het PGN, zie VERWACHT_49.
     ("grondslag", "PVG"): [
         _PGN,
         _BRIN,
