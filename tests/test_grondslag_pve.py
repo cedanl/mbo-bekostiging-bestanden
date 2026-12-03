@@ -10,11 +10,13 @@ een ``BRIN`` op positie 2 (zie de demo-levering). Deze fixture volgt die
 praktijkvariant; de officiële VLP zonder BRIN staat, met een oracle rechtstreeks
 uit §17.5, in ``tests/test_layoutvarianten.py`` (#236).
 
-PvE 4.9.1 vervangt AMO door BGO (Beroepsgericht-onderdeel, dezelfde posities)
-en voegt PVG (Praktijkverklaring) toe. Het schema kent die twee nog niet: dat
-hangt aan #460 (BGO) en #461 (PVG). Tot dan staan ze als ``xfail(strict)`` in
-``test_49_recordtypes_staan_op_pve_positie``; de AMO-fixture blijft de layout
-van leveringen van vóór 4.9.
+PvE 4.9.1 vervangt AMO door BGO (Beroepsgericht-onderdeel, dezelfde posities),
+voegt PVG (Praktijkverklaring) toe en geeft het SLR de teller ``AantalPVG``.
+Het schema leest BGO als alias in het AMO-frame (#460), kent PVG (#461) en
+``AantalPVG`` als optioneel achterveld (#462). De AMO-fixture blijft de layout
+van vóór 4.9; ``test_49_recordtypes_staan_op_pve_positie`` maakt er een
+4.9.1-levering van. De 4.9-fixtures onderaan toetsen RO en GRONDSLAG op
+veldnaam.
 """
 
 from datetime import date
@@ -24,7 +26,8 @@ import polars as pl
 import pytest
 
 from mbo_bekostiging_bestanden.decode import decode_frames, decode_grondslag
-from mbo_bekostiging_bestanden.ingest import read_grondslag
+from mbo_bekostiging_bestanden.ingest import read_grondslag, read_ro
+from mbo_bekostiging_bestanden.metadata import recordtype_per_code
 from mbo_bekostiging_bestanden.quality import tel_parseverlies
 
 FIXTURE = Path("tests/fixtures/grondslag_pve/GRONDSLAG_IP_MBO_97XX_20251119_2025.csv")
@@ -208,7 +211,6 @@ VERWACHT_49: dict[str, list[tuple[str, str]]] = {
         ("Onderwijsaanbieder", "101A001"),
     ],
 }
-_SCHEMA_49 = {"BGO": "#460", "PVG": "#461"}
 
 
 @pytest.fixture(scope="module")
@@ -242,24 +244,11 @@ def _levering_49(pad: Path) -> Path:
     return pad
 
 
-@pytest.mark.parametrize(
-    "recordtype",
-    [
-        pytest.param(
-            recordtype,
-            marks=pytest.mark.xfail(
-                strict=True,
-                raises=ValueError,
-                reason=f"grondslag_schema.toml kent {recordtype} nog niet ({issue})",
-            ),
-        )
-        for recordtype, issue in _SCHEMA_49.items()
-    ],
-)
+@pytest.mark.parametrize("recordtype", sorted(VERWACHT_49))
 def test_49_recordtypes_staan_op_pve_positie(tmp_path, recordtype):
-    """Positioneel, los van de veldnamen die #460/#461 kiezen."""
+    """Positioneel, los van de veldnamen; BGO landt via de alias in AMO (#460)."""
     ruw = read_grondslag(_levering_49(tmp_path / FIXTURE.name))
-    rij = ruw[recordtype].row(0)
+    rij = ruw[recordtype_per_code("grondslag")[recordtype]].row(0)
     assert rij[1:] == tuple(waarde for _, waarde in VERWACHT_49[recordtype])
 
 
@@ -293,3 +282,83 @@ def test_geo_cijfers_met_komma_worden_niet_null():
     assert geo["Eindcijfer"].to_list() == [6.5]
     assert geo["CijferIE"].to_list() == [7.0]
     assert geo["CijferCE"].to_list() == [6.0]
+
+
+# PvE 4.9.1: RO §15.5.8 en §15.5.11-12 (p. 192-199), GRONDSLAG §17.5 (p. 213-215).
+FIXTURE_4_9 = {
+    "ro": Path("tests/fixtures/pve_4_9/RO_97XX_20240801_20250731.csv"),
+    "grondslag": Path("tests/fixtures/pve_4_9/GRONDSLAG_IP_MBO_97XX_20260301_2026.csv"),
+}
+_RO_PERSOON = [("Burgerservicenummer", "BSN1"), ("Onderwijsnummer", "ONR1")]
+VERWACHT_4_9: dict[tuple[str, str], list[tuple[str, str]]] = {
+    # BGO landt in het AMO-frame; 11 velden in RO, 10 in GRONDSLAG.
+    ("ro", "AMO"): [
+        *_RO_PERSOON,
+        ("ResultaatvolgnummerDiploma", "RVN-DIP"),
+        ("OpleidingcodeDiploma", "25655"),
+        ("Resultaatvolgnummer", "RVN-BGO"),
+        ("CodeAMvBOnderdeel", "C0004"),
+        ("DatumResultaat", "20250310"),
+        ("Certificaat", "J"),
+        ("Inschrijvingvolgnummer", "INS1"),
+        ("Onderwijsaanbieder", "101A001"),
+    ],
+    ("grondslag", "AMO"): [
+        _PGN,
+        _BRIN,
+        ("ResultaatvolgnummerDiploma", "RVN-DIP"),
+        ("Resultaatvolgnummer", "RVN-BGO"),
+        ("CodeAMvBOnderdeel", "C0004"),
+        ("Certificaat", "1"),
+        ("DatumResultaat", "20250310"),
+        ("Inschrijvingvolgnummer", "INS1"),
+        ("Onderwijsaanbieder", "101A001"),
+    ],
+    ("ro", "PVG"): [
+        *_RO_PERSOON,
+        ("Resultaatvolgnummer", "RVN-PVG"),
+        ("Opleidingcode", "25655"),
+        ("DatumResultaat", "20250620"),
+        ("Inschrijvingvolgnummer", "INS1"),
+        ("Onderwijsaanbieder", "101A001"),
+    ],
+    # Veld 2 is het PGN, zie VERWACHT_49.
+    ("grondslag", "PVG"): [
+        _PGN,
+        _BRIN,
+        ("Resultaatvolgnummer", "RVN-PVG"),
+        ("Opleidingcode", "25655"),
+        ("DatumResultaat", "20250620"),
+        ("Inschrijvingvolgnummer", "INS1"),
+        ("Onderwijsaanbieder", "101A001"),
+    ],
+}
+_LEZER = {"ro": read_ro, "grondslag": read_grondslag}
+
+
+@pytest.mark.parametrize(("schema", "recordtype"), sorted(VERWACHT_4_9))
+def test_pve_4_9_velden_staan_op_pve_positie(schema, recordtype):
+    frame = _LEZER[schema](FIXTURE_4_9[schema])[recordtype]
+    verwacht = VERWACHT_4_9[schema, recordtype]
+    assert frame.columns == ["Recordsoort", *(veld for veld, _ in verwacht)]
+    rij = frame.row(0, named=True)
+    for veld, waarde in verwacht:
+        assert rij[veld] == waarde, f"{schema} {recordtype}.{veld}"
+
+
+@pytest.mark.parametrize(("schema", "breedte"), [("ro", 11), ("grondslag", 10)])
+def test_bgo_heeft_de_breedte_van_amo(schema, breedte):
+    assert len(_LEZER[schema](FIXTURE_4_9[schema])["AMO"].columns) == breedte
+
+
+@pytest.mark.parametrize(("schema", "positie"), [("ro", 11), ("grondslag", 13)])
+def test_aantal_pvg_is_het_laatste_slr_veld(schema, positie):
+    slr = _LEZER[schema](FIXTURE_4_9[schema])["SLR"]
+    assert slr.columns.index("AantalPVG") == positie - 1
+    assert len(slr.columns) == positie
+
+
+@pytest.mark.parametrize("schema", sorted(FIXTURE_4_9))
+def test_pve_4_9_bestand_zonder_parseverlies(schema):
+    ruw = _LEZER[schema](FIXTURE_4_9[schema])
+    assert tel_parseverlies(ruw, decode_frames(ruw, schema)) == {}

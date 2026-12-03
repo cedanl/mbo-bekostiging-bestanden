@@ -54,6 +54,28 @@ def load_schema(name: str = "ro") -> dict[str, dict]:
     return {k: v for k, v in _lees_schema(name).items() if isinstance(v, dict)}
 
 
+@lru_cache
+def recordtype_per_code(name: str) -> dict[str, str]:
+    """Recordsoort-code → recordtype, inclusief de ``aliassen`` per recordtype.
+
+    Een PvE-versie kan een recordtype hernoemen zonder de indeling te wijzigen
+    (PvE 4.9: AMO heet BGO, #460). De alias staat bij het recordtype in het
+    schema en levert hetzelfde frame op.
+
+    Raises:
+        ValueError: Als een code naar meer dan één recordtype wijst.
+    """
+    codes: dict[str, str] = {}
+    for rt, recordschema in load_schema(name).items():
+        for code in [rt, *recordschema.get("aliassen", [])]:
+            if codes.setdefault(code, rt) != rt:
+                raise ValueError(
+                    f"{name}_schema.toml: recordsoort {code!r} wijst naar "
+                    f"{codes[code]!r} en {rt!r}"
+                )
+    return codes
+
+
 def extra_kolommen(recordschema: dict) -> dict[str, str]:
     """Kolomnaam → veld dat hij lijkt te herhalen, voor de ``spiegelvelden``.
 

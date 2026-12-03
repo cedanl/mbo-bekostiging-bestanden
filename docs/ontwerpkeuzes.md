@@ -90,6 +90,34 @@ bouwt verder op de brondata.
 
 **Issue:** #120, #257, #281
 
+### BGO als alias van AMO
+
+**Keuze:** PvE 4.9 noemt het recordtype AMO voortaan **BGO** (Beroepsgericht-onderdeel), met dezelfde indeling. Het schema noemt `BGO` als **alias** bij `[AMO]` (`aliassen`); de ingest leest beide codes, ook door elkaar in één levering, in het frame `AMO` en zet `Recordsoort` op `AMO`. De uitvoernamen blijven AMO: `AMO.parquet`, `fact_amo`, `AMO_Aantal`, `detail_kzd_amo` en de `_bron`-waarde
+
+**Waarom:** GRONDSLAG (§17.5) noemt de waarde `BGO`; in RO (§15.5.8) staat de kop op BGO maar de toelichting nog op `AMO`. Welke code DUO in een RO levert is niet te verifiëren, dus beide moeten werken. Eén frame met één `Recordsoort` houdt de sterbouw, de kwaliteitscontroles en de SLR-teller (`AantalAMO`) ongewijzigd
+
+**Alternatief:** Een apart recordtype `BGO` (dubbele velddefinitie, en elke afnemer moet twee frames samenvoegen); de uitvoer hernoemen naar BGO (een breaking change voor afnemers, apart besluit)
+
+**Gevolg:** De brondata zegt niet welke code een regel had; dat volgt uit de PvE-versie van de levering. Een code die naar twee recordtypes wijst, is een fout bij het laden van het schema
+
+**Code:** `metadata.recordtype_per_code`, `ingest.read_multi_record_csv`, `aliassen` in `*_schema.toml`
+
+**Issue:** #460
+
+### Nieuwe recordtypes en tellers uit PvE 4.9
+
+**Keuze:** Het recordtype **PVG** (praktijkverklaring) wordt ingelezen en gaat als `PVG.parquet` naar de brondata, door dezelfde pseudonimisering als de andere recordtypes; het analysemodel krijgt er nog geen tabel voor. De SLR-teller `AantalPVG` is een **optioneel achterveld**: zonder het veld (PvE 4.8.3) volgt geen reconciliatie, met het veld wordt het vergeleken met het aantal PVG-regels zoals de andere tellers
+
+**Waarom:** Zonder schema faalde elke 4.9-levering fail-closed, ook zonder PVG-regels (het extra SLR-veld viel voorbij de schemabreedte). Een sterfeit voor PVG vraagt een inhoudelijke keuze (koppeling aan inschrijving of diploma)
+
+**Alternatief:** PVG overslaan of alleen tellen; `AantalPVG` verplicht maken en 4.8.3-leveringen weigeren
+
+**Gevolg:** 4.8.3- en 4.9-leveringen werken naast elkaar. De dekking in `quality.json` noemt PVG met een verklaring en zonder ernst. `meta_leveringen` heeft de kolom `AantalPVG` (leeg bij 4.8.3)
+
+**Code:** `[PVG]` en `[SLR]` in `*_schema.toml`, `quality.check_slr_reconciliation`, `quality.controleer_dekking`
+
+**Issue:** #461, #462; het sterfeit wacht op #465
+
 ### Posities buiten het PvE bewaren
 
 **Keuze:** Posities buiten het PvE die in echte leveringen staan (GRONDSLAG-PER 19–21) worden **bewaard als `<veld>_positie<n>`**, niet geïnterpreteerd
@@ -559,7 +587,7 @@ bouwt verder op de brondata.
 
 ### Dekking per recordtype
 
-**Keuze:** **Dekking per recordtype**: elk recordtype met eigen feit moet dat feit per levering bereiken; wat bewust geen eigen feit heeft staat met reden in een lijst (TBG-i Signaal en BekostigingsrelevanteBPV alleen in de brondata); DIP, ISE en ISG vullen kolommen van `fact_inschrijving` en tellen als gedekt zodra minstens één van die kolommen gevuld is (#326)
+**Keuze:** **Dekking per recordtype**: elk recordtype met eigen feit moet dat feit per levering bereiken; wat bewust geen eigen feit heeft staat met reden in een lijst (TBG-i Signaal en BekostigingsrelevanteBPV, en PVG (#461), alleen in de brondata); DIP, ISE en ISG vullen kolommen van `fact_inschrijving` en tellen als gedekt zodra minstens één van die kolommen gevuld is (#326)
 
 **Waarom:** Een recordtype dat nergens landt, gaf `pass` (#258)
 

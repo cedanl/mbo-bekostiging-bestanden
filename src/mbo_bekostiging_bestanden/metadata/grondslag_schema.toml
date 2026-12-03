@@ -10,6 +10,9 @@
 # verplicht = true op een recordtype: het bestand moet minstens één regel van dit
 # type bevatten (PvE: geen optioneel recordtype); ontbreekt het, dan faalt de
 # ingest (#322). Recordtypes zonder vlag (DIP, GEO, ...) mogen ontbreken.
+# aliassen: andere recordsoort-codes voor hetzelfde recordtype, als een
+# PvE-versie het recordtype hernoemt maar de indeling gelijk laat. Ze landen in
+# het frame van het recordtype, met die naam als Recordsoort (#460).
 # layout + varianten (#236, #321): recordtypes met meer dan één bewezen
 # veldvolgorde. `fields` is de standaardlayout (`layout` = zijn naam) en tegelijk
 # de kolomset van de uitvoer; een variant noemt alleen zijn eigen volgorde. De
@@ -206,6 +209,9 @@ domeinen = { BRIN = "brin", Niveau = "niveau", IndicatieSpecialistendiploma = "j
 
 [AMO]
 # Niet aanwezig in demo-data (subset); aanwezig in volledig bestand.
+# PvE >= 4.9 (§17.5, "Waarde 'BGO'") noemt dit recordtype BGO
+# (Beroepsgericht-onderdeel); de indeling is gelijk (#460).
+aliassen = ["BGO"]
 # Anders dan RO (§15) géén OpleidingcodeDiploma, en Certificaat vóór DatumResultaat (#127).
 fields = [
     "Recordsoort", "PseudoNummer", "BRIN",
@@ -263,22 +269,44 @@ date_fields = ["DatumResultaat"]
 int_fields  = []
 domeinen = { BRIN = "brin", Resultaat = "kzd_resultaat", Certificaat = "certificaat", Onderwijsaanbieder = "onderwijsaanbieder" }
 
+[PVG]
+# Praktijkverklaring, nieuw in PvE 4.9 (§17.5, #461). Het PvE noemt veld 2
+# "PVG"; bedoeld is het PGN (N9), zoals bij de andere recordtypes. Alleen
+# brondata: het sterschema volgt na het besluit in #465.
+fields = [
+    "Recordsoort", "PseudoNummer", "BRIN",
+    "Resultaatvolgnummer", "Opleidingcode", "DatumResultaat",
+    "Inschrijvingvolgnummer", "Onderwijsaanbieder",
+]
+verplichte_velden = [
+    "PseudoNummer", "BRIN", "Resultaatvolgnummer", "Opleidingcode",
+    "DatumResultaat", "Inschrijvingvolgnummer",
+]
+optionele_achtervelden = ["Onderwijsaanbieder"]
+date_fields = ["DatumResultaat"]
+int_fields  = []
+domeinen = { BRIN = "brin", Opleidingcode = "opleidingcode", Onderwijsaanbieder = "onderwijsaanbieder" }
+
 [SLR]
 verplicht = true
 single_row = true
+# AantalAMO: PvE >= 4.9 "Totaal aantal Beroepsgerichte-onderdelen" (#460).
+# AantalPVG: veld 13 vanaf PvE 4.9; een oudere levering heeft het niet, dus
+# optioneel (#462).
 fields = [
     "Recordsoort",
     "AantalPER", "AantalISG", "AantalISP", "AantalISE",
     "AantalBPV", "AantalBII", "AantalDIP", "AantalBID",
-    "AantalAMO", "AantalGEO", "AantalKZD",
+    "AantalAMO", "AantalGEO", "AantalKZD", "AantalPVG",
 ]
 verplichte_velden = [
     "AantalPER", "AantalISG", "AantalISP", "AantalISE", "AantalBPV", "AantalBII",
     "AantalDIP", "AantalBID", "AantalAMO", "AantalGEO", "AantalKZD",
 ]
+optionele_achtervelden = ["AantalPVG"]
 date_fields = []
 int_fields  = [
     "AantalPER", "AantalISG", "AantalISP", "AantalISE",
     "AantalBPV", "AantalBII", "AantalDIP", "AantalBID",
-    "AantalAMO", "AantalGEO", "AantalKZD",
+    "AantalAMO", "AantalGEO", "AantalKZD", "AantalPVG",
 ]

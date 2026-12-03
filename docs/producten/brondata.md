@@ -41,3 +41,6 @@ data/02-prepared/demo/h15/RO_27DV_20240731_20260324/
 
 Datumvelden zijn `Date`, telvelden zijn `Int64`, lege velden zijn `null` (geen lege strings).
 
+Een levering volgens PvE 4.9 kan ook `PVG.parquet` hebben ([praktijkverklaringen](../recordtypes/pvg.md));
+regels met recordsoort `BGO` staan in `AMO.parquet` ([AMO/BGO](../recordtypes/amo.md)).
+

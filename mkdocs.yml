@@ -93,9 +93,10 @@ nav:
     - ISE – Extra ondersteuning: recordtypes/ise.md
     - BPV – Beroepspraktijkvorming: recordtypes/bpv.md
     - DIP – Diploma: recordtypes/dip.md
-    - AMO – AMvB-onderdeel: recordtypes/amo.md
+    - AMO/BGO – Beroepsgericht onderdeel: recordtypes/amo.md
     - GEO – Generiek examenonderdeel: recordtypes/geo.md
     - KZD – Keuzedeel: recordtypes/kzd.md
+    - PVG – Praktijkverklaring: recordtypes/pvg.md
     - BII – Bekostigingsinformatie inschrijving: recordtypes/bii.md
     - BID – Bekostigingsinformatie diploma: recordtypes/bid.md
     - SLR / CTR – Sluit- en controletotalen: recordtypes/slr.md

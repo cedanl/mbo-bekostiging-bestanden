@@ -88,6 +88,7 @@ raken het inlezen niet.
 | Wijziging | PvE-§ | Besluit |
 |---|---|---|
 | Hernoemingen: BRIN → Instellingscode, Opleidingcode → ErkendeOpleidingscode, Vestiging/BrinVolgnummer → Vestigingscode, "Opleidingcode diploma" → "Erkende opleidingscode diploma" (posities, lengtes en V/O gelijk) | revisietabel, RO, GRONDSLAG | Alleen documenteren (#466). De interne namen `BRIN` en `Opleidingcode` blijven; hernoemen breekt downstream (#465, wacht op besluit). Inlezen en schema's: #460-#462; waardenlijsten: #463, #468; tooling: #467 |
+| Recordtype AMO heet BGO (Beroepsgericht-onderdeel), nieuw recordtype PVG (Praktijkverklaring) en de SLR-teller `AantalPVG` | 15.5.8, 15.5.11, 15.5.12, 17.5 | Inlezen: BGO landt als alias in het AMO-frame; de uitvoernamen blijven AMO (#460). PVG gaat gepseudonimiseerd naar de brondata, nog zonder sterfeit (#461). `AantalPVG` is optioneel, zodat oudere leveringen blijven werken (#462). Zie [ontwerpkeuzes](ontwerpkeuzes.md) |
 | Nieuwe controle op dubbele resultaten onder Diploma | 10.1.13 | Geen. Berichtcontrole |
 | Controle op geldigheid resultaatcode op datum behalen | 10.1.13, 10.1.15 | Geen. Berichtcontrole |
 | Aangepaste leeftijdscontrole (geen maximum van 70 jaar, minimum 13 jaar bij doorlopende/geïntegreerde leerroute) | 7.4.1 | Geen. Berichtcontrole; de repo heeft geen leeftijdscontrole |

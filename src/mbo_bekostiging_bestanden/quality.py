@@ -41,7 +41,7 @@ from mbo_bekostiging_bestanden.decode import leeg_naar_null
 from mbo_bekostiging_bestanden.filters import detail_zonder_inschrijving
 from mbo_bekostiging_bestanden.identiteit import Persoonsverwerking
 from mbo_bekostiging_bestanden.koppelingen import UNIEK
-from mbo_bekostiging_bestanden.metadata import pve_bron
+from mbo_bekostiging_bestanden.metadata import load_schema, pve_bron
 from mbo_bekostiging_bestanden.niveau import KOLOM as _NIVEAU_HERKOMST
 from mbo_bekostiging_bestanden.niveau import ONBEKEND as _NIVEAU_ONBEKEND
 from mbo_bekostiging_bestanden.niveau import SBB_NVT as _NIVEAU_SBB_NVT
@@ -463,10 +463,19 @@ def check_slr_reconciliation(
         return report
 
     slr_row = slr.row(0, named=True)
+    # Een optionele teller die de levering niet heeft (``AantalPVG`` vóór PvE
+    # 4.9, #462), valt niet te reconciliëren.
+    optioneel = (
+        set(load_schema(schema_naam).get("SLR", {}).get("optionele_achtervelden", []))
+        if schema_naam
+        else set()
+    )
 
     mismatches = []
     for slr_veld, expected in slr_row.items():
         if not slr_veld.startswith(_SLR_TELLER_PREFIX):
+            continue
+        if slr_veld in optioneel and expected in (None, ""):
             continue
         rt = slr_veld.removeprefix(_SLR_TELLER_PREFIX)
         expected = int(expected or 0)
@@ -952,6 +961,7 @@ _NIET_DOORVERTAALD = {
         "zonder ISP-periode (#196)"
     ),
     "Signaal": "alleen in de brondata (02-prepared)",
+    "PVG": "alleen in de brondata (02-prepared); het feit wacht op een besluit (#465)",
     ONBEKENDE_XML: "alleen in de brondata (02-prepared): XML buiten het schema (#420)",
     "BekostigingsrelevanteBPV": "alleen in de brondata (02-prepared)",
 }

@@ -12,7 +12,8 @@ Voorbeeld: `RO_27DV_20240731_20260324.CSV`
 
 - Alle inschrijvingen die geldig zijn in de opgegeven selectieperiode. Hierbij worden alle bijbehorende inschrijvingsperiodes, periodes extra ondersteuning en BPV's opgenomen.
 - Alle diploma's inclusief bijbehorende resultaten behaald in de opgegeven selectieperiode.
-- Alle losse resultaten (AMO, GEO, KZD) behaald in de selectieperiode.
+- Alle losse resultaten (AMO/BGO, GEO, KZD) behaald in de selectieperiode.
+- Vanaf PvE 4.9: de praktijkverklaringen (PVG) van de geselecteerde personen.
 - Alle resultaten die via het inschrijvingsvolgnummer gerelateerd zijn aan geselecteerde inschrijvingen en die niet in de selectieperiode zijn behaald.
 - Alle personen waarvoor een inschrijving of diploma in het RO is opgenomen.
 - Een sluitrecord met aantallen.
@@ -48,7 +49,7 @@ RO _ 99XX _ EEJJMMDD _ EEJJMMDD .CSV
 
 ## Recordvolgorde
 
-[![Recordvolgorde van het RO-bestand: VLP (voorlooprecord) opent het bestand; daarna per persoon een PER-record met ISG-inschrijvingen (elk gevolgd door ISP, ISE en BPV) en DIP-diploma's (elk gevolgd door AMO, GEO en KZD); SLR (sluitrecord) sluit het bestand af.](../diagrammen/ro-recordvolgorde.svg)](../diagrammen/ro-recordvolgorde.svg)
+[![Recordvolgorde van het RO-bestand: VLP (voorlooprecord) opent het bestand; daarna per persoon een PER-record met ISG-inschrijvingen (elk gevolgd door ISP, ISE en BPV) en DIP-diploma's (elk gevolgd door AMO/BGO, GEO en KZD), en vanaf PvE 4.9 PVG-praktijkverklaringen; SLR (sluitrecord) sluit het bestand af.](../diagrammen/ro-recordvolgorde.svg)](../diagrammen/ro-recordvolgorde.svg)
 
 *Klik op het diagram om het op ware grootte te openen.*
 
@@ -63,6 +64,14 @@ Per persoon (`PER`):
     - Nul of meer `GEO`-records
     - Nul of meer `KZD`-records
 3. Nul of meer losse `AMO`, `GEO`, `KZD`-records
+4. Vanaf PvE 4.9: nul of meer `PVG`-records (praktijkverklaring)
+
+!!! note "PvE 4.9: BGO en PVG"
+    PvE 4.9 noemt het recordtype `AMO` voortaan `BGO` (Beroepsgericht-onderdeel), met dezelfde velden. De
+    toelichting in het RO-hoofdstuk noemt nog de waarde `AMO`; de ingest leest beide codes in hetzelfde
+    `AMO`-frame (zie [Ontwerpkeuzes](../ontwerpkeuzes.md#bgo-als-alias-van-amo)). Nieuw is `PVG`, de
+    praktijkverklaring; die staat alleen in de brondata. Het sluitrecord telt de PVG-records in een extra
+    laatste veld (`AantalPVG`).
 
 ## Recordtypes
 
@@ -75,9 +84,10 @@ Per persoon (`PER`):
 | `ISE` | Extra ondersteuning | Periode extra ondersteuning |
 | `BPV` | Beroepspraktijkvorming | BPV-overeenkomst, leerbedrijf, datums |
 | `DIP` | Diploma | Opleiding, behaaldatum, bekostigbaarheidsindicatie |
-| `AMO` | AMvB-onderdeel | Examenonderdeel bij diploma of los |
+| `AMO` / `BGO` | AMvB-onderdeel; vanaf PvE 4.9 Beroepsgericht-onderdeel | Examenonderdeel bij diploma of los |
 | `GEO` | Generiek examenonderdeel | Taal/rekenen resultaten |
 | `KZD` | Keuzedeel | Keuzedeel resultaten |
+| `PVG` | Praktijkverklaring (vanaf PvE 4.9) | Praktijkverklaring per persoon; alleen in de brondata |
 | `SLR` | Sluitrecord | Tellingen per recordtype |
 
 ## Sorteerorde

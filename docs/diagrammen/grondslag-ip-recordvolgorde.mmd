@@ -1,6 +1,6 @@
 graph TD
     accTitle: Recordvolgorde GRONDSLAG-IP-bestand
-    accDescr: VLP opent het bestand. Per persoon (PER) volgen ISG-inschrijvingen met hun ISP, ISE, BPV en BII, en DIP-diploma's met hun AMO, GEO, KZD en BID. SLR sluit het bestand af.
+    accDescr: VLP opent het bestand. Per persoon (PER) volgen ISG-inschrijvingen met hun ISP, ISE, BPV en BII, en DIP-diploma's met hun AMO, GEO, KZD en BID, en vanaf PvE 4.9 PVG-praktijkverklaringen. Vanaf PvE 4.9 heet AMO BGO. SLR sluit het bestand af.
     VLP["VLP – Voorlooprecord"]
     PER["PER – Persoon (PGN + leeftijden)"]
     ISG["ISG – Inschrijving"]
@@ -10,9 +10,10 @@ graph TD
     BII["BII – Bekostigingsinformatie inschrijving"]
     DIP["DIP – Diploma"]
     BID["BID – Bekostigingsinformatie diploma"]
-    AMO["AMO – AMvB-onderdeel"]
+    AMO["AMO/BGO – Beroepsgericht onderdeel"]
     GEO["GEO – Generiek examenonderdeel"]
     KZD["KZD – Keuzedeel"]
+    PVG["PVG – Praktijkverklaring"]
     SLR["SLR – Sluitrecord"]
 
     VLP --> PER
@@ -26,4 +27,5 @@ graph TD
     DIP --> GEO
     DIP --> KZD
     DIP --> BID
+    PER --> PVG
     PER --> SLR

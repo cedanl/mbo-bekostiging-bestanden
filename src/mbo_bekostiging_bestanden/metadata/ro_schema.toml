@@ -8,6 +8,9 @@
 # verplicht = true op een recordtype: het bestand moet minstens één regel van dit
 # type bevatten (PvE: geen optioneel recordtype); ontbreekt het, dan faalt de
 # ingest (#322). Recordtypes zonder vlag (DIP, GEO, ...) mogen ontbreken.
+# aliassen: andere recordsoort-codes voor hetzelfde recordtype, als een
+# PvE-versie het recordtype hernoemt maar de indeling gelijk laat. Ze landen in
+# het frame van het recordtype, met die naam als Recordsoort (#460).
 
 # verplichte_velden: PvE "Verplicht: Ja" per veld (§15.5); een lege waarde is een
 # error in quality.json (#416, #419). Recordsoort staat er niet in: die bepaalt
@@ -122,6 +125,10 @@ fields = [
 ]
 
 [AMO]
+# PvE >= 4.9 (§15.5.8) noemt dit recordtype BGO (Beroepsgericht-onderdeel); de
+# indeling is gelijk. De toelichting noemt nog "Waarde 'AMO'": beide codes
+# landen in dit frame, met Recordsoort AMO (#460).
+aliassen = ["BGO"]
 fields = [
     "Recordsoort", "Burgerservicenummer", "Onderwijsnummer",
     "ResultaatvolgnummerDiploma", "OpleidingcodeDiploma",
@@ -169,17 +176,37 @@ date_fields = ["DatumResultaat"]
 int_fields  = []
 domeinen = { Resultaat = "kzd_resultaat", Certificaat = "certificaat", OpleidingcodeDiploma = "opleidingcode", Onderwijsaanbieder = "onderwijsaanbieder" }
 
+[PVG]
+# Praktijkverklaring, nieuw in PvE 4.9 (§15.5.11, #461). Alleen brondata: het
+# sterschema volgt na het besluit in #465.
+fields = [
+    "Recordsoort", "Burgerservicenummer", "Onderwijsnummer",
+    "Resultaatvolgnummer", "Opleidingcode", "DatumResultaat",
+    "Inschrijvingvolgnummer", "Onderwijsaanbieder",
+]
+verplichte_velden = [
+    "Resultaatvolgnummer", "Opleidingcode", "DatumResultaat", "Inschrijvingvolgnummer",
+]
+optionele_achtervelden = ["Onderwijsaanbieder"]
+date_fields = ["DatumResultaat"]
+int_fields  = []
+domeinen = { Opleidingcode = "opleidingcode", Onderwijsaanbieder = "onderwijsaanbieder" }
+
 [SLR]
 verplicht = true
 single_row  = true
+# AantalAMO: PvE >= 4.9 "Totaal aantal Beroepsgerichte-onderdelen" (BGO, #460).
+# AantalPVG: veld 11 vanaf PvE 4.9 (§15.5.12); een oudere levering heeft het
+# niet, dus optioneel (#462).
 fields = [
     "Recordsoort", "AantalPER", "AantalISG", "AantalISP",
     "AantalISE", "AantalBPV", "AantalDIP", "AantalAMO",
-    "AantalGEO", "AantalKZD",
+    "AantalGEO", "AantalKZD", "AantalPVG",
 ]
 verplichte_velden = [
     "AantalPER", "AantalISG", "AantalISP", "AantalISE", "AantalBPV", "AantalDIP",
     "AantalAMO", "AantalGEO", "AantalKZD",
 ]
+optionele_achtervelden = ["AantalPVG"]
 date_fields = []
-int_fields  = ["AantalPER", "AantalISG", "AantalISP", "AantalISE", "AantalBPV", "AantalDIP", "AantalAMO", "AantalGEO", "AantalKZD"]
+int_fields  = ["AantalPER", "AantalISG", "AantalISP", "AantalISE", "AantalBPV", "AantalDIP", "AantalAMO", "AantalGEO", "AantalKZD", "AantalPVG"]

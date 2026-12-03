@@ -1,12 +1,20 @@
-# AMO – AMvB-onderdeel
+# AMO / BGO – AMvB-onderdeel, Beroepsgericht onderdeel
 
 Het AMO-record bevat een **AMvB-onderdeel** (Algemene Maatregel van Bestuur examenonderdeel). Dit kan horen bij een diploma (`DIP`) of als **los onderdeel** (bijv. een certificaat) aanwezig zijn.
+
+!!! note "Vanaf PvE 4.9: BGO"
+    PvE 4.9 noemt dit recordtype **BGO** (Beroepsgericht-onderdeel); posities, lengtes en verplichtheid zijn
+    gelijk. GRONDSLAG (§17.5) noemt de waarde `BGO`; in RO (§15.5.8) staat de kop op BGO maar de toelichting
+    nog op `AMO`. De ingest accepteert beide codes, ook door elkaar in één levering, en zet ze in hetzelfde
+    frame `AMO` met `Recordsoort` = `AMO`. De uitvoernamen blijven AMO: `AMO.parquet` in de brondata,
+    `fact_amo`, `AMO_Aantal` en `detail_kzd_amo` (zie [Ontwerpkeuzes](../ontwerpkeuzes.md#bgo-als-alias-van-amo)).
+    Het sluitrecord telt ze in `AantalAMO`.
 
 ## RO-variant
 
 | Pos | Veld | Verplicht | Formaat | Definitie | Voorbeeldwaarde |
 |---|---|---|---|---|---|
-| 1 | Recordsoort | Ja | AN3 | Waarde `AMO` | `AMO` |
+| 1 | Recordsoort | Ja | AN3 | Waarde `AMO`; vanaf PvE 4.9 `BGO` | `AMO` |
 | 2 | Burgerservicenummer | Nee* | AN9 | BSN van de student | — |
 | 3 | Onderwijsnummer | Nee* | AN9 | Alternatief voor BSN | — |
 | 4 | Resultaatvolgnummer diploma | Nee | AN1..20 | Koppeling naar DIP; alleen gevuld als AMO bij diploma hoort | `1405571` |
@@ -24,7 +32,7 @@ Het AMO-record bevat een **AMvB-onderdeel** (Algemene Maatregel van Bestuur exam
 
 | Pos | Veld | Verplicht | Formaat | Definitie | Voorbeeldwaarde |
 |---|---|---|---|---|---|
-| 1 | Recordsoort | Ja | AN3 | Waarde `AMO` | `AMO` |
+| 1 | Recordsoort | Ja | AN3 | Waarde `AMO`; vanaf PvE 4.9 `BGO` | `AMO` |
 | 2 | PGN | Ja | N9 | Pseudonummer van de student | — |
 | 3 | BRIN | Ja | AN4 | Instelling | `27DV` |
 | 4 | Resultaatvolgnummer diploma | Nee | AN1..20 | Koppeling naar DIP; leeg bij los AMO | — |
