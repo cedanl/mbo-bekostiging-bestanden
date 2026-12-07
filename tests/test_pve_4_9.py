@@ -190,7 +190,7 @@ def _oude_levering(doel: Path) -> Path:
 
 
 def test_gemengd_bestand_heeft_kloppende_sluitrecordtellers(tmp_path):
-    """AMO- en BGO-regels tellen samen mee in ``AantalAMO`` (geen handwerk aan het SLR)."""
+    """AMO- en BGO-regels tellen samen mee in ``AantalAMO``; SLR blijft ongewijzigd."""
     regels = GRONDSLAG.read_text(encoding="utf-8").splitlines()
     bgo = next(r for r in regels if r.startswith(f"{BGO};"))
     regels.insert(regels.index(bgo) + 1, AMO + bgo.removeprefix(BGO))
