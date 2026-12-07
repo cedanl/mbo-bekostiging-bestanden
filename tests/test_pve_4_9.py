@@ -164,3 +164,83 @@ def test_grondslag_4_9_haalt_brondata_en_ster_zonder_kwaliteitsfout(tmp_path):
     amo = next(r for r in rapport["star"]["dekking"] if r["recordtype"] == AMO)
     assert amo["feit"] == "fact_amo"
     assert amo["bereikt"] == amo["ingelezen"] == 1
+
+
+# ---------------------------------------------------------------------------
+# Oude (AMO) en nieuwe (BGO) leveringen door elkaar (#475)
+# ---------------------------------------------------------------------------
+
+
+def _oude_levering(doel: Path) -> Path:
+    """4.8.3-variant van de GRONDSLAG-fixture: AMO, geen PVG, SLR zonder ``AantalPVG``.
+
+    Een ander studiejaar en andere sleutels, zodat hij naast de 4.9-levering
+    een eigen levering is en geen dubbel van die levering.
+    """
+    regels = []
+    for regel in GRONDSLAG.read_text(encoding="utf-8").splitlines():
+        if regel.startswith("PVG;"):
+            continue
+        if regel.startswith("SLR;"):
+            regel = regel.rsplit(";", 1)[0]
+        regel = regel.replace("BGO;", "AMO;", 1) if regel.startswith("BGO;") else regel
+        regels.append(regel.replace("INS1", "INS0").replace("RVN-", "OLD-"))
+    doel.write_text("\n".join(regels) + "\n", encoding="utf-8")
+    return doel
+
+
+def test_gemengd_bestand_heeft_kloppende_sluitrecordtellers(tmp_path):
+    """AMO- en BGO-regels tellen samen mee in ``AantalAMO`` (geen handwerk aan het SLR)."""
+    regels = GRONDSLAG.read_text(encoding="utf-8").splitlines()
+    bgo = next(r for r in regels if r.startswith(f"{BGO};"))
+    regels.insert(regels.index(bgo) + 1, AMO + bgo.removeprefix(BGO))
+    regels = [
+        r.replace(";1;1;1;1;1;1;1;1;1;1;1;1", ";1;1;1;1;1;1;1;1;2;1;1;1")
+        if r.startswith("SLR;")
+        else r
+        for r in regels
+    ]
+    gemengd = tmp_path / GRONDSLAG.name
+    gemengd.write_text("\n".join(regels) + "\n", encoding="utf-8")
+    slr = read_multi_record_csv(gemengd, "grondslag")["SLR"]
+    assert slr["AantalAMO"].to_list() == ["2"]
+
+    prepared = tmp_path / "prepared"
+    run_auto_pipeline(gemengd, prepared)
+    kwaliteit = json.loads((prepared / "quality.json").read_text(encoding="utf-8"))
+    assert kwaliteit["slr_status"] == "match"
+    assert kwaliteit["slr_details"][AMO] == {"verwacht": 2, "gelezen": 2}
+    assert pl.read_parquet(prepared / "AMO.parquet").height == 2
+
+
+def test_oude_en_nieuwe_levering_staan_samen_in_een_ster(tmp_path):
+    (tmp_path / "bron_oud").mkdir()
+    oud = _oude_levering(
+        tmp_path / "bron_oud" / GRONDSLAG.name.replace("20260301_2026", "20250301_2025")
+    )
+    prepared_oud, prepared_nieuw = tmp_path / "oud", tmp_path / "nieuw"
+    run_auto_pipeline(oud, prepared_oud)
+    run_auto_pipeline(GRONDSLAG, prepared_nieuw)
+
+    oud_kwaliteit = json.loads((prepared_oud / "quality.json").read_text("utf-8"))
+    assert oud_kwaliteit["slr_status"] == "match"
+    assert AMO in oud_kwaliteit["slr_details"]
+    assert "PVG" not in oud_kwaliteit["slr_details"]
+
+    ster = run_star([prepared_oud, prepared_nieuw], tmp_path / "star")
+    fact_amo = ster["fact_amo"]
+    assert fact_amo.height == 2
+    # Ontwerpkeuze (docs/ontwerpkeuzes.md): de ingest normaliseert BGO naar AMO;
+    # de oorspronkelijke recordsoort is na het stapelen niet meer te herkennen.
+    assert "Recordsoort" not in fact_amo.columns or (
+        fact_amo["Recordsoort"].unique().to_list() == [AMO]
+    )
+
+
+def test_onbekende_recordsoort_blijft_fail_closed(tmp_path):
+    regels = GRONDSLAG.read_text(encoding="utf-8").splitlines()
+    regels.insert(-1, "XYZ;900000001;97XX;RVN-XYZ")
+    bestand = tmp_path / GRONDSLAG.name
+    bestand.write_text("\n".join(regels) + "\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="XYZ"):
+        read_multi_record_csv(bestand, "grondslag")
