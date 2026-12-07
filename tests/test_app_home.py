@@ -5,12 +5,15 @@ bouwen zonder alle ruwe bestanden opnieuw te verwerken, kan dat los doen —
 zoals ``mbo verwerk`` en ``mbo star`` in de CLI.
 """
 
+import json
+import shutil
 from pathlib import Path
 
 import pytest
 from streamlit.testing.v1 import AppTest
 
 import mbo_bekostiging_bestanden.pipeline as pipeline
+from mbo_bekostiging_bestanden.pipeline import run_star
 
 # Absoluut pad: AppTest lost relatieve paden versiegevoelig op (#262).
 _HOME = str(Path(__file__).parents[1] / "app" / "pages" / "home.py")
@@ -233,3 +236,64 @@ def test_home_zonder_onbekend_xml_element_geen_extra_melding(
     _knop(app, "Bouw analysemodel").click().run()
 
     assert not any("onbekende xml" in w.value.lower() for w in app.warning)
+
+
+def _afgekeurd_tbgi(raw: Path) -> Path:
+    """Het TBG-i-testbestand met een ongeldig leertraject: status fail."""
+    bron = Path(__file__).parent / "fixtures" / "tbgi_definitief"
+    [xml] = bron.glob("*.XML")
+    doel = raw / "eigen" / xml.name
+    doel.parent.mkdir(parents=True)
+    tekst = xml.read_text(encoding="utf-8")
+    doel.write_text(
+        tekst.replace("<Leertraject>BOL<", "<Leertraject>ZZZ<"),
+        encoding="utf-8",
+    )
+    return doel
+
+
+def test_afgekeurd_bestand_laat_de_diagnose_staan_op_het_gemelde_pad(
+    paden, monkeypatch, tmp_path
+):
+    """#473: de melding noemt een quality.json dat ook echt bestaat."""
+    import _utils
+
+    prepared, star = paden
+    raw = tmp_path / "raw"
+    _afgekeurd_tbgi(raw)
+    monkeypatch.setattr(_utils, "raw_dir", lambda: raw)
+    # Brondata van een eerdere, geslaagde verwerking van dezelfde levering.
+    oud = prepared / "eigen" / "TBGI_25LX_2027_20251124" / "oud.parquet"
+    oud.parent.mkdir(parents=True)
+    oud.write_bytes(b"")
+    (oud.parent / "quality.json").write_text("{}", encoding="utf-8")
+
+    app = _home()
+    _knop(app, "Verwerk bestanden").click().run()
+
+    assert not app.exception
+    [melding] = [
+        m.value for e in app.expander for m in e.markdown if "quality.json" in m.value
+    ]
+    gemeld = Path(melding.split("zie ")[-1].strip("`. "))
+    assert gemeld.is_file()
+    assert json.loads(gemeld.read_text(encoding="utf-8"))["errors"]
+    # Geen oude brondata of diagnose in de ster.
+    assert not any(prepared.glob("*/*/*.parquet"))
+    assert _knop(app, "Bouw analysemodel").disabled
+
+
+def test_run_star_stapelt_een_diagnose_map_niet(demo_prepared, tmp_path):
+    """#473: ``diagnose/`` naast de brondata komt nooit in het analysemodel."""
+    basis, leveringen = demo_prepared
+    doel = tmp_path / "prepared"
+    kopie = doel / "h15" / leveringen[0].name
+    shutil.copytree(leveringen[0], kopie)
+    diagnose = kopie / "diagnose"
+    diagnose.mkdir()
+    (diagnose / "fact_vreemd.parquet").write_bytes(b"geen parquet")
+
+    star = run_star([kopie], tmp_path / "star", relative_to=doel)
+
+    assert "fact_vreemd" not in star
+    assert not any("diagnose" in p.parts for p in (tmp_path / "star").rglob("*"))
