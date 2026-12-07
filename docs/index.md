@@ -35,7 +35,7 @@ Installeer met `uv sync`, zet de pseudonimiserings-salt en start de app of de CL
 ## Bronnen
 
 <!-- versie -->
-Documentatie bij versie **4.0.0**.
+Documentatie bij versie **4.1.0**.
 <!-- /versie -->
 Zie [Wijzigingen](wijzigingen.md).
 
