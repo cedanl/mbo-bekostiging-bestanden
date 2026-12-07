@@ -10,7 +10,8 @@
 # ingest (#322). Recordtypes zonder vlag (DIP, GEO, ...) mogen ontbreken.
 # aliassen: andere recordsoort-codes voor hetzelfde recordtype, als een
 # PvE-versie het recordtype hernoemt maar de indeling gelijk laat. Ze landen in
-# het frame van het recordtype, met die naam als Recordsoort (#460).
+# het frame van het recordtype, met de naam van het recordtype als Recordsoort:
+# de oorspronkelijke code (AMO of BGO) blijft niet bewaard (#460, #475).
 
 # verplichte_velden: PvE "Verplicht: Ja" per veld (§15.5); een lege waarde is een
 # error in quality.json (#416, #419). Recordsoort staat er niet in: die bepaalt
@@ -127,7 +128,8 @@ fields = [
 [AMO]
 # PvE >= 4.9 (§15.5.8) noemt dit recordtype BGO (Beroepsgericht-onderdeel); de
 # indeling is gelijk. De toelichting noemt nog "Waarde 'AMO'": beide codes
-# landen in dit frame, met Recordsoort AMO (#460).
+# landen in dit frame, met Recordsoort AMO; de oorspronkelijke code blijft
+# niet bewaard (#460, #475).
 aliassen = ["BGO"]
 fields = [
     "Recordsoort", "Burgerservicenummer", "Onderwijsnummer",
