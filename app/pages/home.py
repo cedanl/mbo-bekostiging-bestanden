@@ -33,7 +33,9 @@ from mbo_bekostiging_bestanden.pipeline import (
     run_auto_pipeline,
     run_star,
 )
+from mbo_bekostiging_bestanden.publicatie import DIAGNOSE
 from mbo_bekostiging_bestanden.quality import (
+    KwaliteitsFout,
     controleer_koppelingen,
     controleer_niveau,
     controleer_sleuteluniciteit,
@@ -165,6 +167,22 @@ def _kies_persoonsverwerking() -> Persoonsverwerking:
     return keuze
 
 
+def _ruim_mislukte_verwerking_op(target: Path, *, diagnose_behouden: bool) -> None:
+    """Haal verouderde brondata weg na een mislukte verwerking (#414, #415).
+
+    De pipeline laat bij een fout de vorige versie staan; die zou stil in de
+    ster belanden. Alleen de verse ``diagnose/`` van een kwaliteitsafkeuring
+    blijft staan (#473): de melding verwijst ernaar. ``diagnose/`` bevat geen
+    ``*.parquet`` op het hoogste niveau en wordt dus nooit gestapeld.
+    """
+    for pad in target.iterdir():
+        if diagnose_behouden and pad.name == DIAGNOSE:
+            continue
+        shutil.rmtree(pad) if pad.is_dir() else pad.unlink()
+    if not diagnose_behouden:
+        target.rmdir()
+
+
 def _verwerk_bestanden(
     groepen: dict[str, list[Path]],
     raw: Path,
@@ -184,9 +202,9 @@ def _verwerk_bestanden(
         try:
             run_auto_pipeline(raw_file, target, persoonsverwerking=verwerking)
         except Exception as exc:
-            # Geen verouderde brondata of diagnose: die zou stil in de ster
-            # belanden (de pipeline zelf laat bij een fout de vorige versie staan).
-            shutil.rmtree(target)
+            _ruim_mislukte_verwerking_op(
+                target, diagnose_behouden=isinstance(exc, KwaliteitsFout)
+            )
             fouten.append(f"{raw_file.name}: {exc}")
     voortgang.empty()
     return fouten
