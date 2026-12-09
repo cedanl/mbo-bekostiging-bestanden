@@ -59,7 +59,7 @@ Vijftien tabellen: drie dimensies, acht feiten en vier metatabellen. Klik op een
 | [`fact_inschrijving_schooljaar`](#fact_inschrijving_schooljaar) | Persoon × instelling × inschrijving × schooljaar |
 | [`fact_bpv`](#fact_bpv) | BPV-overeenkomst |
 | [`fact_kzd`](#fact_kzd) | Keuzedeel-resultaat |
-| [`fact_amo`](#fact_amo) | AMO-resultaat |
+| [`fact_amo`](#fact_amo) | BGO-resultaat (voorheen AMO) |
 | [`fact_geo`](#fact_geo) | GEO-examenonderdeel |
 | [`fact_bekostiging`](#fact_bekostiging) | GRONDSLAG BII, TBGI Teldatum |
 | [`fact_bekostiging_diploma`](#fact_bekostiging_diploma) | GRONDSLAG BID, TBGI Diploma |
@@ -119,10 +119,10 @@ KZD-resultaten per inschrijving; `Behaald` (bool) is exact bepaald uit de waarde
 
 ### `fact_amo`
 
-- **Grain:** AMO-resultaat
+- **Grain:** BGO-resultaat (voorheen AMO)
 - **Sleutel:** `levering` + `_persoon_id` + `Inschrijvingvolgnummer` + `Resultaatvolgnummer`
 
-AMvB-onderdelen per inschrijving. Vanaf PvE 4.9 heet het recordtype `BGO` (Beroepsgericht-onderdeel); AMO- en BGO-regels komen beide in deze tabel, de naam blijft `fact_amo` ([AMO](recordtypes/amo.md), #460)
+BGO-onderdelen (voorheen AMO, AMvB-onderdelen) per inschrijving; per inschrijving telt `AMO_Aantal` in `fact_inschrijving` ze per periode. Vanaf PvE 4.9 heet het recordtype `BGO` (Beroepsgericht-onderdeel); AMO- en BGO-regels komen beide in deze tabel, de naam blijft `fact_amo` ([AMO](recordtypes/amo.md), #460)
 
 ### `fact_geo`
 

@@ -112,12 +112,14 @@ TABEL_DOCS: dict[str, dict[str, str]] = {
         "bron": "De KZD-records uit h15 (RO) en/of h17 (GRONDSLAG).",
     },
     "fact_amo": {
-        "titel": "AMO-onderdelen",
+        "titel": "BGO-onderdelen (voorheen AMO)",
         "wat": (
-            "Eén regel per aanvullende module/onderdeel per inschrijving. "
-            "Vaak leeg als de bron geen AMO-records bevat."
+            "Eén regel per beroepsgericht onderdeel per inschrijving. "
+            "Vaak leeg als de bron geen BGO- of AMO-records bevat. De tabel "
+            "heet `fact_amo` omdat het recordtype tot PvE 4.8.3 AMO heette; "
+            "AMO- en BGO-regels staan er samen in."
         ),
-        "bron": "De AMO-records uit h15 (RO) en/of h17 (GRONDSLAG).",
+        "bron": "De BGO-records (voorheen AMO) uit h15 (RO) en/of h17 (GRONDSLAG).",
     },
     "fact_geo": {
         "titel": "GEO — generieke examenresultaten",
