@@ -96,13 +96,15 @@ bouwt verder op de brondata.
 
 **Waarom:** GRONDSLAG (§17.5) noemt de waarde `BGO`; in RO (§15.5.8) staat de kop op BGO maar de toelichting nog op `AMO`. Welke code DUO in een RO levert is niet te verifiëren, dus beide moeten werken. Eén frame met één `Recordsoort` houdt de sterbouw, de kwaliteitscontroles en de SLR-teller (`AantalAMO`) ongewijzigd
 
-**Alternatief:** Een apart recordtype `BGO` (dubbele velddefinitie, en elke afnemer moet twee frames samenvoegen); de uitvoer hernoemen naar BGO (een breaking change voor afnemers, apart besluit)
+**Alternatief:** Een apart recordtype `BGO` (dubbele velddefinitie, en elke afnemer moet twee frames samenvoegen); de uitvoer hernoemen naar BGO (een breaking change voor afnemers; besloten van niet, zie het besluit hieronder)
+
+**Besluit uitvoernamen (eigenaar, 2026-12-09, #465 B4):** de namen blijven (`fact_amo`, `AMO_Aantal`, `AMO.parquet`, `detail_kzd_amo`) en docs en dashboard labelen ze als "BGO (voorheen AMO)", zelfde lijn als #466. Hetzelfde frame bevat AMO-rijen (PvE 4.8.3) en BGO-rijen (4.9), dus geen van beide namen dekt alles; hernoemen zou onbekende BI-lezers van de `datamodel/`-map breken. De snapshot is ongewijzigd. Hernoemen met overgangsperiode (`fact_bgo` naast de oude namen, de oude weg in een major, zoals #201) blijft mogelijk als er afnemers melden
 
 **Gevolg:** De brondata zegt niet welke code een regel had; dat volgt uit de PvE-versie van de levering. Een code die naar twee recordtypes wijst, is een fout bij het laden van het schema
 
 **Code:** `metadata.recordtype_per_code`, `ingest.read_multi_record_csv`, `aliassen` in `*_schema.toml`
 
-**Issue:** #460
+**Issue:** #460, #465
 
 ### Nieuwe recordtypes en tellers uit PvE 4.9
 

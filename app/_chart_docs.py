@@ -498,13 +498,16 @@ CHART_DOCS: dict[str, dict] = {
         ),
     },
     "amo": {
-        "titel": "AMO-onderdelen",
+        "titel": "BGO-onderdelen (voorheen AMO)",
         "variabelen": ["AMO_Aantal"],
         "manipulatie": (
-            "Telt het totaal aantal examenvakken voor de arbeidsmarktgerichte "
-            "opleidingsdelen (`AMO_Aantal`) en het gemiddelde per "
-            "inschrijvingsperiode met AMO-onderdelen; elk onderdeel telt in "
-            "precies één periode (op `DatumResultaat`)."
+            "Telt het totaal aantal examenvakken voor de beroepsgerichte "
+            "onderdelen (`AMO_Aantal`) en het gemiddelde per "
+            "inschrijvingsperiode met BGO-onderdelen; elk onderdeel telt in "
+            "precies één periode (op `DatumResultaat`).  DUO noemt het "
+            "recordtype sinds PvE 4.9 BGO (voorheen AMO); AMO- en BGO-regels "
+            "staan in dezelfde telling en de kolomnaam blijft `AMO_Aantal` "
+            "(#465)."
         ),
     },
 }

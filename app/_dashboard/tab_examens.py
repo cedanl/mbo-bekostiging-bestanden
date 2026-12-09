@@ -1,4 +1,4 @@
-"""Tab Examens: GEO-cijfers en -slaging, IE vs CE, AMO-onderdelen."""
+"""Tab Examens: GEO-cijfers en -slaging, IE vs CE, BGO-onderdelen (voorheen AMO)."""
 
 import tomllib
 from pathlib import Path
@@ -98,8 +98,8 @@ def _toon_amo(df: pl.DataFrame) -> None:
         st.info("Kolom `AMO_Aantal` is volledig leeg.")
         return
     ac1, ac2 = st.columns(2)
-    ac1.metric("Totaal AMO-onderdelen", f"{int(amo.sum()):,}")
-    ac2.metric("Gemiddeld per periode met AMO", f"{amo.mean():.1f}")
+    ac1.metric("Totaal BGO-onderdelen (voorheen AMO)", f"{int(amo.sum()):,}")
+    ac2.metric("Gemiddeld per periode met BGO/AMO", f"{amo.mean():.1f}")
 
 
 def toon(selectie: Selectie) -> None:
@@ -138,6 +138,6 @@ def toon(selectie: Selectie) -> None:
     chart_help("geo_ie_ce")
     _toon_ie_ce(geo, labels)
 
-    st.subheader("AMO-onderdelen")
+    st.subheader("BGO-onderdelen (voorheen AMO)")
     chart_help("amo")
     _toon_amo(selectie.inschrijvingen)
