@@ -671,17 +671,17 @@ bouwt verder op de brondata.
 
 ### Indicatorpopulatie JR en DR
 
-**Keuze:** **Indicatorpopulatie** JR/DR: niveau ≥ 2 en leertraject niet `OVO`/`ODT` (bijlage 3); de uitsluiting staat bij `domein.leertraject` in `waardenlijsten.toml`
+**Keuze:** **Indicatorpopulatie** JR/DR: niveau ≥ 2 en leertraject niet `OVO`/`ODT`/`LBD`/`LBV` (bijlage 3 en #464); de uitsluiting staat bij `domein.leertraject` in `waardenlijsten.toml`
 
 **Waarom:** Eén bron voor de codes: een tweede, handmatige lijst (`ov`/`od`) matchte de echte codes niet
 
 **Alternatief:** Alle leertrajecten meetellen
 
-**Gevolg:** OVO- en ODT-inschrijvingen tellen niet mee in rendement en oordeel. `LBD` en `LBV` (PvE 4.9.1, vanaf 01-08-2027) staan niet in bijlage 3 en tellen mee, tot #464 anders besluit
+**Gevolg:** OVO- en ODT-inschrijvingen tellen niet mee in rendement en oordeel. `LBD` en `LBV` (PvE 4.9.1, vanaf 01-08-2027) zijn hun opvolgers, altijd niet-bekostigd (LBD geeft normaal gesproken geen diploma) en tellen ook niet mee (besluit eigenaar 2026-12-09, #464). Geen effect op bestaande uitkomsten: de waarden gelden pas vanaf 01-08-2027. Afleiding uit PvE p. 82 en de Handreiking derde leerweg; geen openbare tekst noemt LBD/LBV letterlijk
 
 **Code:** `indicatoren.populatie_regele_filter`
 
-**Issue:** #286, #463
+**Issue:** #286, #463, #464
 
 ### DR-teller
 

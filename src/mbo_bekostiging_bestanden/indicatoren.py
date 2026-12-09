@@ -7,8 +7,9 @@ bestanden onderwijsresultaten voor het bekostigd MBO" (31 mei 2024):
   gelezen uit ``metadata/normen.toml``.
 - Berekend oordeel per opleiding (tabel 3), inclusief omgang met
   ontbrekende indicatoren en te kleine noemers (minimaal 12).
-- Populatieregels: alleen leerwegen bol/bol-dt/bbl/ex (OVO en ODT
-  buiten beschouwing, zie ``waardenlijsten.toml``) en niveau >= 2 (bijlage 3).
+- Populatieregels: alleen leerwegen bol/bol-dt/bbl/ex (OVO, ODT en hun
+  opvolgers LBD en LBV buiten beschouwing, zie ``waardenlijsten.toml``) en
+  niveau >= 2 (bijlage 3).
 - Entree-uitstroom/doorstroom in vier categorieën (hoofdstuk 5).
 
 JR en DR zijn **proxy's** van de indicatoren uit de Regeling studiesucces mbo,

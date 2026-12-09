@@ -60,11 +60,12 @@ De pipeline toetst deze periodes op `DatumBegin` (ISP) of `Teldatum` (TBG-i); ee
     waardenlijst. Daarom hebben `OVO` en `ODT` hier geen einddatum, en toetst de
     pipeline deze regel niet.
 
-!!! warning "LBD en LBV tellen mee in de indicatorpopulatie"
-    De indicatorpopulatie (JR/DR) laat alleen `OVO` en `ODT` weg (bijlage 3 van
-    de toelichting onderwijsresultaten, `buiten_indicatorpopulatie` in
-    `waardenlijsten.toml`). `LBD` en `LBV` staan niet in die bijlage en tellen
-    dus mee, tot het besluit in #464 anders bepaalt.
+!!! info "LBD en LBV tellen niet mee in de indicatorpopulatie"
+    De indicatorpopulatie (JR/DR) laat `OVO` en `ODT` weg (bijlage 3 van de
+    toelichting onderwijsresultaten) en, als hun opvolgers, ook `LBD` en `LBV`
+    (`buiten_indicatorpopulatie` in `waardenlijsten.toml`; besluit #464). Ze
+    zijn altijd niet-bekostigd en gelden pas vanaf 01-08-2027, dus er is nog
+    geen effect op bestaande uitkomsten.
 
 ---
 
