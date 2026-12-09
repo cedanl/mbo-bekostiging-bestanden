@@ -49,6 +49,19 @@ workflow; DUO kan de PDF opnieuw genereren.
    posities in de tabellen van de recordtypepagina's tegen `ro_schema.toml` en
    `grondslag_schema.toml`. De beschrijvingen (definitie, voorbeeldwaarde) blijven handwerk.
 
+## 4.9.1 → 4.9.2 (08-12-2026)
+
+De revisietabel (p. 4) noemt twee correcties; `scripts/vergelijk_pve.py` op
+hoofdstuk 13–17 meldt "Geen inhoudelijke verschillen in de bestandsbeschrijvingen"
+(229 pagina's, gelijk aan 4.9.1). De schema's blijven dus
+ongewijzigd; het manifest (`pve_bron.json`) volgt 4.9.2 en de extractie is opnieuw
+geschreven (alleen de kopregel verschilt).
+
+| Wijziging | PvE-§ | Besluit |
+|---|---|---|
+| Reden uitstroom `10 Verwijderd` geldt vanaf 01-01-2026 in plaats van 2006 | 10.1.5.2 (p. 84) | Alleen docs: `waardenlijsten.md` had dezelfde fout. De code toetst het veld op patroon |
+| Controle op de datum resultaat praktijkverklaring vanaf 01-08-2027 in plaats van 2037 | p. 106 | Geen. Berichtcontrole van DUO, geen regel voor de bestanden |
+
 ## 4.8.3 → 4.9.1 (01-10-2026)
 
 De bron is de extractie van PvE 4.9.1, pagina's 158–215 (hoofdstuk 13–17, 58

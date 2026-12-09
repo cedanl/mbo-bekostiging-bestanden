@@ -1,8 +1,8 @@
 {
-  "versie": "4.9.1",
-  "datum": "2026-10-01",
+  "versie": "4.9.2",
+  "datum": "2026-12-08",
   "bestand": "bestandsbeschrijving_beknopt.pdf",
-  "sha256": "5e8660adf112fe4151514416352cb67fafbe374f07263ff278b6dfa97f4f5770",
-  "sha256_volledig": "9e82b10ec719b2a27eecfeb44ce6976994e066e672d7bf17657865253df4858b",
+  "sha256": "97054c40e64d85d6de3a4987d98a992897c82e187e09a90b9e04b7758f95c6bc",
+  "sha256_volledig": "19b0c4c420232e936dee9e83ed1bbf99e3036e7f231769d4fa8f71cb68678467",
   "bron_url": "https://duo.nl/zakelijk/images/pve-mbo-instellingen.pdf"
 }
