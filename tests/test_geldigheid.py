@@ -160,4 +160,4 @@ def test_leertraject_kent_lbd_en_lbv_vanaf_2027_zonder_einddatum():
         assert domein["geldigheid"][waarde] == {"vanaf": date(2027, 8, 1)}
     for waarde in ("OVO", "ODT"):
         assert "tot" not in domein["geldigheid"][waarde]
-    assert domein["buiten_indicatorpopulatie"] == ["OVO", "ODT"]
+    assert domein["buiten_indicatorpopulatie"] == ["OVO", "ODT", "LBD", "LBV"]

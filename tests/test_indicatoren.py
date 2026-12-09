@@ -272,18 +272,11 @@ def _inschrijvingen_met_leerweg_niveau():
     )
 
 
-def test_populatie_filter_verwijdert_ovo_en_odt():
+def test_populatie_filter_verwijdert_ovo_odt_lbd_en_lbv():
     """Bijlage 3: OVO en ODT vallen buiten de indicatorpopulatie; EX niet.
-    LBD en LBV (PvE 4.9.1) tellen mee tot het besluit in #464 anders bepaalt."""
+    LBD en LBV (PvE 4.9.1) volgen hun voorgangers (besluit #464)."""
     result = populatie_regele_filter(_inschrijvingen_met_leerweg_niveau())
-    assert result["Leertraject"].to_list() == [
-        "EX",
-        "BOL",
-        "BBL",
-        "BOL_DT",
-        "LBD",
-        "LBV",
-    ]
+    assert result["Leertraject"].to_list() == ["EX", "BOL", "BBL", "BOL_DT"]
 
 
 def test_uitgesloten_leertrajecten_bestaan_in_het_waardedomein():
