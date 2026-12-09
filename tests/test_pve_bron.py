@@ -45,15 +45,15 @@ def test_manifest_heeft_alle_velden():
 
 def test_versie_uit_het_voorblad():
     module = _upstream_module()
-    voorblad = "Programma van Eisen\n\nVersie: 4.9.1   Datum: 01-10-2026\n"
-    assert module.pve_versie(voorblad) == ("4.9.1", "01-10-2026")
+    voorblad = "Programma van Eisen\n\nVersie: 4.9.2   Datum: 08-12-2026\n"
+    assert module.pve_versie(voorblad) == ("4.9.2", "08-12-2026")
 
 
 def test_voorblad_zonder_versie():
     assert _upstream_module().pve_versie("iets anders") is None
 
 
-_VOORBLAD = ("4.9.1", "01-10-2026")
+_VOORBLAD = ("4.9.2", "08-12-2026")
 
 
 def test_gelijke_versie_en_inhoud_is_geen_fout():
@@ -101,10 +101,10 @@ def test_issuetekst_volgt_het_voorbeeld_458():
     module = _upstream_module()
     bron = pve_bron()
     tekst = module.issue_tekst(
-        ("4.9.1", "01-10-2026"), ["DUO publiceert PvE 4.9.1."], [], bron
+        ("4.9.2", "08-12-2026"), ["DUO publiceert PvE 4.9.2."], [], bron
     )
     assert tekst["titel"] == (
-        "tech: PvE 4.9.1 (DUO, 01-10-2026) verwerken of bewust overslaan; "
+        "tech: PvE 4.9.2 (DUO, 08-12-2026) verwerken of bewust overslaan; "
         f"de schema's zijn gebaseerd op {bron['versie']}"
     )
     for kop in (
@@ -114,7 +114,7 @@ def test_issuetekst_volgt_het_voorbeeld_458():
         "## Acceptatiecriteria",
     ):
         assert kop in tekst["body"]
-    assert "DUO publiceert PvE 4.9.1." in tekst["body"]
+    assert "DUO publiceert PvE 4.9.2." in tekst["body"]
     assert "\n4. De tests" in tekst["body"]
 
 

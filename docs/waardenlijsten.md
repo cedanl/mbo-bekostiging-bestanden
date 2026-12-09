@@ -122,9 +122,9 @@ Geldt voor: `ISG.RedenUitschrijving`
 | `07` | Onbekend | 01-08-1997 |
 | `08` | Geen uitval | 01-08-1997 |
 | `09` | Niet voldaan aan betalingsverplichting | 01-08-1997 |
-| `10` | Verwijderd | 01-01-2006 |
+| `10` | Verwijderd | 01-01-2026 |
 
-Bron: PvE MBO-instelling 4.9.1, §10.1.5.2 (p. 84), lijst "Reden uitstroom".
+Bron: PvE MBO-instelling 4.9.2, §10.1.5.2 (p. 84), lijst "Reden uitstroom".
 Geen van de codes heeft een einddatum. Voor dit veld controleert de pipeline
 alleen het formaat (1–2 cijfers, `domein.reden_uitschrijving` in
 `waardenlijsten.toml`), niet of de code in deze lijst staat (#468). Niet alle
