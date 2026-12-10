@@ -14,7 +14,11 @@ from datetime import date
 import polars as pl
 import pytest
 
-from mbo_bekostiging_bestanden.schooljaar import bouw_inschrijving_schooljaar
+from mbo_bekostiging_bestanden.indicatoren import populatie_regele_filter, rendement
+from mbo_bekostiging_bestanden.schooljaar import (
+    _voeg_hoofdinschrijving_toe,
+    bouw_inschrijving_schooljaar,
+)
 
 _PEILGRENS = date(2026, 3, 24)
 
@@ -30,6 +34,7 @@ def _periode(
     uitschrijving: date | None = None,
     niveau: str = "MBO-4",
     crebo: str = "25000",
+    leertraject: str | None = "BOL",
     bekostigbaar: str = "J",
     diploma: date | None = None,
     diploma_crebo: str = "10002",
@@ -44,7 +49,7 @@ def _periode(
         "DatumUitschrijvingWerkelijk": uitschrijving,
         "Niveau": niveau,
         "Opleidingcode": crebo,
-        "Leertraject": "BOL",
+        "Leertraject": leertraject,
         "IndicatieBekostigbaar": bekostigbaar,
         "DIP_DatumResultaat": diploma,
         "DIP_Opleidingcode": diploma_crebo if diploma else None,
@@ -212,6 +217,131 @@ def test_hoofdinschrijving_per_schooljaar_opnieuw_gekozen():
         _periode(date(2023, 8, 1), nr="2", niveau="MBO-3", eind=date(2025, 7, 31)),
     )
     assert _hoofd(df) == {("1", 2023): True, ("2", 2023): False, ("2", 2024): True}
+
+
+# ---------------------------------------------------------------------------
+# Hoofdinschrijving eerst binnen de indicatorpopulatie (#482)
+# ---------------------------------------------------------------------------
+# Een leertraject buiten de populatie (OVO, ODT, LBD, LBV; waardenlijsten.toml)
+# gaat niet voor op een hoger niveau: anders valt de student na het
+# populatiefilter helemaal weg uit JR en DR. Zonder rij in de populatie blijft
+# de keuze op niveau staan, zodat elke groep één hoofdinschrijving houdt.
+
+
+def _kandidaten(*rijen: tuple[str, str | None, str | None]) -> pl.DataFrame:
+    """(Inschrijvingvolgnummer, Niveau, Leertraject) van één persoon × BRIN × jaar."""
+    return pl.DataFrame(
+        {
+            "BRIN": "27DV",
+            "_persoon_id": "P",
+            "Schooljaar": 2024,
+            "Inschrijvingvolgnummer": [r[0] for r in rijen],
+            "Niveau": [r[1] for r in rijen],
+            "Leertraject": [r[2] for r in rijen],
+            "Opleidingcode": "25000",
+            "DatumBegin": date(2024, 8, 1),
+        },
+        schema_overrides={"Niveau": pl.Utf8, "Leertraject": pl.Utf8},
+    )
+
+
+def _gekozen(df: pl.DataFrame) -> dict[str, bool]:
+    return dict(
+        _voeg_hoofdinschrijving_toe(df)
+        .select("Inschrijvingvolgnummer", "_hoofdinschrijving")
+        .iter_rows()
+    )
+
+
+def test_hoofdinschrijving_binnen_populatie_gaat_voor_hoger_niveau():
+    df = _kandidaten(("1", "MBO-3", "BBL"), ("2", "MBO-4", "ODT"))
+    assert _gekozen(df) == {"1": True, "2": False}
+    gekozen = populatie_regele_filter(
+        _voeg_hoofdinschrijving_toe(df).filter(pl.col("_hoofdinschrijving"))
+    )
+    assert gekozen["Inschrijvingvolgnummer"].to_list() == ["1"]
+
+
+def test_hoofdinschrijving_leertraject_ongeacht_hoofdletters_en_spaties():
+    """Zelfde normalisatie als populatie_regele_filter."""
+    df = _kandidaten(("1", "MBO-3", "bbl"), ("2", "MBO-4", " odt "))
+    assert _gekozen(df) == {"1": True, "2": False}
+
+
+def test_hoofdinschrijving_ontbrekend_leertraject_valt_buiten_populatie():
+    df = _kandidaten(("1", "MBO-3", "BOL"), ("2", "MBO-4", None))
+    assert _gekozen(df) == {"1": True, "2": False}
+
+
+def test_hoofdinschrijving_binnen_populatie_hoogste_niveau():
+    df = _kandidaten(
+        ("1", "MBO-2", "BOL"), ("2", "MBO-4", "BBL"), ("3", "MBO-4", "OVO")
+    )
+    assert _gekozen(df) == {"1": False, "2": True, "3": False}
+
+
+@pytest.mark.parametrize(
+    "rijen",
+    [
+        [("1", "MBO-3", "ODT"), ("2", "MBO-4", "ODT")],
+        [("1", "MBO-3", "LBD"), ("2", "MBO-4", "OVO")],
+        [("1", "MBO-3", None), ("2", "MBO-4", "LBV")],
+    ],
+)
+def test_alleen_buiten_populatie_houdt_hoogste_niveau_als_hoofdinschrijving(rijen):
+    """Terugval op de keuze op niveau: precies één hoofdinschrijving per groep."""
+    assert _gekozen(_kandidaten(*rijen)) == {"1": False, "2": True}
+
+
+def test_niveau_bekend_gaat_voor_populatie():
+    """Zonder bekend niveau nooit hoofdinschrijving (#130); de groep houdt er één."""
+    df = _kandidaten(("1", None, "BOL"), ("2", "MBO-4", "ODT"))
+    assert _gekozen(df) == {"1": False, "2": True}
+
+
+def _rendement_uit(*perioden: dict) -> tuple[list[tuple], list[tuple]]:
+    """(Schooljaar, Niveau, Noemer, Teller) van JR en DR na de hele schooljaarbouw."""
+    jaren = _bouw(*perioden)
+    kolommen = ["Schooljaar", "Niveau", "Noemer", "Teller"]
+    return (
+        rendement(jaren, "jr").select(kolommen).rows(),
+        rendement(jaren, "dr").select(kolommen).rows(),
+    )
+
+
+def test_bbl_naast_hoger_odt_telt_in_jr_en_dr():
+    uitschrijving = date(2024, 7, 31)
+    jr, dr = _rendement_uit(
+        _periode(
+            date(2023, 8, 1),
+            nr="1",
+            niveau="MBO-3",
+            leertraject="BBL",
+            uitschrijving=uitschrijving,
+            diploma=date(2024, 7, 1),
+        ),
+        _periode(
+            date(2023, 8, 1),
+            nr="2",
+            niveau="MBO-4",
+            leertraject="ODT",
+            uitschrijving=uitschrijving,
+        ),
+    )
+    assert jr == [(2023, "MBO-3", 1, 1)]
+    assert dr == [(2023, "MBO-3", 1, 1)]
+
+
+@pytest.mark.parametrize("leertraject", ["ODT", "LBD"])
+def test_alleen_buiten_populatie_telt_nergens_mee(leertraject):
+    periode = _periode(
+        date(2023, 8, 1),
+        leertraject=leertraject,
+        uitschrijving=date(2024, 7, 31),
+        diploma=date(2024, 7, 1),
+    )
+    assert _bouw(periode)["_hoofdinschrijving"].to_list() == [True]
+    assert _rendement_uit(periode) == ([], [])
 
 
 # ---------------------------------------------------------------------------

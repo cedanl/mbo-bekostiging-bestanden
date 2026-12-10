@@ -67,6 +67,19 @@ def leertrajecten_buiten_indicatorpopulatie() -> list[str]:
     return waardedomein("leertraject")["buiten_indicatorpopulatie"]
 
 
+def leertraject_in_indicatorpopulatie(leertraject: pl.Expr) -> pl.Expr:
+    """Waar als het leertraject in de indicatorpopulatie valt (bijlage 3, #286).
+
+    Hoofdletters en spaties tellen niet; een ontbrekend leertraject valt erbuiten.
+    Eén definitie voor het populatiefilter en de keuze van de hoofdinschrijving
+    (#482).
+    """
+    leerweg = leertraject.str.strip_chars().str.to_uppercase()
+    return leerweg.is_not_null() & ~leerweg.is_in(
+        leertrajecten_buiten_indicatorpopulatie()
+    )
+
+
 def _binnen_domein(waarde: pl.Expr, domein: dict) -> pl.Expr:
     if domein.get("leeg"):
         return pl.lit(False)

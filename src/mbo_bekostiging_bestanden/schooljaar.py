@@ -14,8 +14,9 @@ Regels:
   1-oktobers na haar eigen peildatum. Zonder einde en zonder peildatum telt
   alleen het eerste schooljaar.
 - Hoofdinschrijving: één per persoon × BRIN × schooljaar, over leveringen heen
-  (na canonicalisatie, #174): hoogste niveau, dan laagste CREBO, dan meest
-  recente ``DatumBegin``, dan inschrijvingvolgnummer.
+  (na canonicalisatie, #174): eerst een inschrijving waarvan het leertraject
+  in de indicatorpopulatie valt (#482), dan hoogste niveau, dan laagste CREBO,
+  dan meest recente ``DatumBegin``, dan inschrijvingvolgnummer.
 - TBGI levert inschrijvingen, geen ISP-perioden: een TBGI-inschrijving telt
   alleen in de schooljaren waarvoor zij een 1-oktober-``Teldatum`` heeft (#197).
   ``DatumInschrijving`` zegt niets over welke peildata de levering waarneemt,
@@ -53,6 +54,7 @@ from mbo_bekostiging_bestanden.contracts import (
 )
 from mbo_bekostiging_bestanden.opleidingsniveau import niveau_numeriek, vul_niveau_aan
 from mbo_bekostiging_bestanden.perioden import PERIODE_EINDE, voeg_periode_einde_toe
+from mbo_bekostiging_bestanden.waardenlijsten import leertraject_in_indicatorpopulatie
 
 PEILDATUM = "Peildatum"
 # DR en Entree zoeken de persoon in t+1 over alle instellingen in de dataset (#118).
@@ -188,14 +190,28 @@ def _voeg_hoofdinschrijving_toe(df: pl.DataFrame) -> pl.DataFrame:
     """Precies één hoofdinschrijving per persoon × BRIN × schooljaar.
 
     Een inschrijving zonder bekend niveau is nooit hoofdinschrijving (#130).
+    Een leertraject in de indicatorpopulatie gaat voor op een hoger niveau
+    erbuiten (#482): anders kiest BBL-3 naast ODT-4 de ODT-rij, die het
+    populatiefilter daarna laat vallen, en telt de student nergens mee. Het
+    niveaufilter van de populatie hoort er niet bij: Entree kiest uit dezelfde
+    hoofdinschrijving. Een bekend niveau is de eerste sleutel, zodat een
+    leertraject in de populatie zonder niveau een groep niet zonder
+    hoofdinschrijving laat.
     """
     niveau = niveau_numeriek(pl.col("Niveau"))
     rij = "_rij"
     gekozen = (
         pl.col(rij)
         .sort_by(
-            [niveau, pl.col("Opleidingcode"), "DatumBegin", "Inschrijvingvolgnummer"],
-            descending=[True, False, True, True],
+            [
+                niveau.is_not_null(),
+                leertraject_in_indicatorpopulatie(pl.col("Leertraject")),
+                niveau,
+                pl.col("Opleidingcode"),
+                "DatumBegin",
+                "Inschrijvingvolgnummer",
+            ],
+            descending=[True, True, True, False, True, True],
             nulls_last=True,
         )
         .first()

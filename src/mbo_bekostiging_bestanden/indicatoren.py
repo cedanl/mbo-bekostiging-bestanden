@@ -32,9 +32,7 @@ import polars as pl
 
 from mbo_bekostiging_bestanden.filters import peildatum, schooljaar_van
 from mbo_bekostiging_bestanden.metadata import SCHEMA_DIR
-from mbo_bekostiging_bestanden.waardenlijsten import (
-    leertrajecten_buiten_indicatorpopulatie,
-)
+from mbo_bekostiging_bestanden.waardenlijsten import leertraject_in_indicatorpopulatie
 
 # Minimale omvang van de noemer voordat een indicator beoordeeld kan worden.
 _MIN_NOEMER = 12
@@ -116,11 +114,7 @@ def populatie_regele_filter(
     die ontbreken worden genegeerd.
     """
     if "Leertraject" in df.columns:
-        leerweg = pl.col("Leertraject").str.strip_chars().str.to_uppercase()
-        df = df.filter(
-            leerweg.is_not_null()
-            & ~leerweg.is_in(leertrajecten_buiten_indicatorpopulatie())
-        )
+        df = df.filter(leertraject_in_indicatorpopulatie(pl.col("Leertraject")))
 
     if "Niveau" in df.columns:
         niveau = _niveau_num(pl.col("Niveau"))

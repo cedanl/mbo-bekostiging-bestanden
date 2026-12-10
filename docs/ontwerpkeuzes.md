@@ -477,7 +477,7 @@ bouwt verder op de brondata.
 
 ### Hoofdinschrijving
 
-**Keuze:** **Hoofdinschrijving**: per persoon × BRIN × schooljaar hoogste niveau, dan laagste CREBO, dan recentste `DatumBegin`
+**Keuze:** **Hoofdinschrijving**: per persoon × BRIN × schooljaar eerst een inschrijving in de indicatorpopulatie (leertraject niet `OVO`/`ODT`/`LBD`/`LBV`, #482), dan hoogste niveau, dan laagste CREBO, dan recentste `DatumBegin`
 
 **Waarom:** De deelnemer telt één keer
 
@@ -487,7 +487,7 @@ bouwt verder op de brondata.
 
 **Code:** `schooljaar._voeg_hoofdinschrijving_toe`
 
-**Issue:** #130
+**Issue:** #130, #482
 
 ### Niveau-aanvulling
 
@@ -679,11 +679,11 @@ bouwt verder op de brondata.
 
 **Alternatief:** Alle leertrajecten meetellen
 
-**Gevolg:** OVO- en ODT-inschrijvingen tellen niet mee in rendement en oordeel. `LBD` en `LBV` (PvE 4.9.1, vanaf 01-08-2027) zijn hun opvolgers, altijd niet-bekostigd (LBD geeft normaal gesproken geen diploma) en tellen ook niet mee (besluit eigenaar 2026-12-09, #464). Geen effect op bestaande uitkomsten: de waarden gelden pas vanaf 01-08-2027. Afleiding uit PvE p. 82 en de Handreiking derde leerweg; geen openbare tekst noemt LBD/LBV letterlijk
+**Gevolg:** OVO- en ODT-inschrijvingen tellen niet mee in rendement en oordeel. `LBD` en `LBV` (PvE 4.9.1, vanaf 01-08-2027) zijn hun opvolgers, altijd niet-bekostigd (LBD geeft normaal gesproken geen diploma) en tellen ook niet mee (besluit eigenaar 2026-12-09, #464). Geen effect op bestaande uitkomsten: de waarden gelden pas vanaf 01-08-2027. Afleiding uit PvE p. 82 en de Handreiking derde leerweg; geen openbare tekst noemt LBD/LBV letterlijk. De hoofdinschrijving wordt eerst binnen de populatie gekozen (#482): een inschrijving buiten de populatie gaat niet voor op een lager niveau erbinnen. Anders kreeg een student met BBL-3 naast ODT-4 de ODT-inschrijving als hoofdinschrijving, viel die rij daarna door het populatiefilter en telde de student nergens mee. Wie alleen inschrijvingen buiten de populatie heeft, houdt de hoofdinschrijving op niveau en telt niet mee in JR en DR. Gevolg voor bestaande uitkomsten: studenten met een OVO- of ODT-inschrijving naast een inschrijving in de populatie tellen nu mee in JR en DR, dus noemers en tellers kunnen hoger uitvallen dan in v4.1.0. Omdat de keuze voor elke hoofdinschrijving geldt, kan bij zo'n student ook het niveau van `_telling` en de Entree-populatie verschuiven; het aantal tellingen blijft één per persoon × instelling × schooljaar. Het niveaufilter (niveau ≥ 2) hoort niet bij de keuze: Entree gebruikt dezelfde hoofdinschrijving
 
-**Code:** `indicatoren.populatie_regele_filter`
+**Code:** `indicatoren.populatie_regele_filter`, `waardenlijsten.leertraject_in_indicatorpopulatie`, `schooljaar._voeg_hoofdinschrijving_toe`
 
-**Issue:** #286, #463, #464
+**Issue:** #286, #463, #464, #482
 
 ### DR-teller
 
