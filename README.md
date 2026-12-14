@@ -142,6 +142,18 @@ Zet je ruwe DUO-bestanden (`RO_*.csv`, `TBGI_*.XML`, `GRONDSLAG_IP_MBO_*.csv`) i
 de `raw`-map. De app ontdekt en verwerkt ze automatisch. Echte data staat niet in
 git.
 
+## Foutmeldingen
+
+De tool kan crashes melden aan de GlitchTip van CEDA, maar alleen als je
+`GLITCHTIP_DSN` zet; standaard gaat er niets weg. Bij een crash gaan alleen het
+fouttype, functienamen, regelnummers en paden binnen het pakket mee, plus de
+versie, de omgeving (`GLITCHTIP_OMGEVING`: `lokaal`, `test` of `productie`) en
+het besturingssysteem. Niet mee: data uit je bestanden, foutberichten, lokale
+variabelen, volledige paden, je gebruikersnaam of computernaam. Staat het aan,
+dan meldt de CLI dat op stderr en de app in de zijbalk. Uitzetten: laat
+`GLITCHTIP_DSN` leeg of zet `GLITCHTIP_UIT=1`. Zie
+[Privacy](docs/privacy.md#foutmeldingen-aan-glitchtip).
+
 ## Data
 
 - **Input**: ruwe bekostigingsbestanden in `data/01-raw/`. Drie typen:
