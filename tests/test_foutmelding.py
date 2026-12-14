@@ -695,7 +695,7 @@ def test_niet_toegestane_velden_komen_er_niet_door(vang):
             raise ValueError(f"bericht {TEKST}")
     except ValueError as fout:
         markeer(fout, foutcode=TEKST, regelnummer=TEKST, geheim=TEKST)
-        markering = getattr(fout, "_foutmelding_context")
+        markering = getattr(fout, foutmelding._MARKERING)
         markering["recordtype"] = TEKST
         markering["geheim"] = TEKST
         meld_fout(fout)
