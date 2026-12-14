@@ -8,7 +8,7 @@
 import json
 import shutil
 import sys
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 import streamlit as st
@@ -24,6 +24,7 @@ from _utils import (
     vind_star_dir,
 )
 
+from mbo_bekostiging_bestanden.foutmelding import meldingen_aan, zet_context
 from mbo_bekostiging_bestanden.identiteit import (
     WAARSCHUWING_IDENTIFIERS_BEHOUDEN,
     Persoonsverwerking,
@@ -99,6 +100,17 @@ def _scan_raw(raw: Path) -> dict[str, list[Path]]:
             groep = rel.parts[0] if len(rel.parts) > 1 else "overig"
             groepen[groep].append(p)
     return dict(groepen)
+
+
+def _registreer_aantallen(groepen: dict[str, list[Path]]) -> None:
+    """Aantal bestanden per type voor een foutmelding (#486); alleen tellen."""
+    if not meldingen_aan():
+        return
+    per_type = Counter(
+        detect_bestandstype(p) for bestanden in groepen.values() for p in bestanden
+    )
+    for bestandstype, aantal in per_type.items():
+        zet_context(f"bestanden_{bestandstype}", aantal)
 
 
 def _kies_invoer() -> tuple[Path, str]:
@@ -376,6 +388,7 @@ st.markdown(
 # ── Ontdek bestanden ─────────────────────────────────────────────────────────
 raw, invoer = _kies_invoer()
 groepen = _scan_raw(raw)
+_registreer_aantallen(groepen)
 
 if not groepen:
     st.info(

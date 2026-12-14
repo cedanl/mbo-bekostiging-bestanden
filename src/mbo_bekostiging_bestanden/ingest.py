@@ -8,6 +8,7 @@ from pathlib import Path
 import polars as pl
 
 from mbo_bekostiging_bestanden.contracts import ONBEKENDE_XML
+from mbo_bekostiging_bestanden.foutmelding import markeer, meldingen_aan, zet_context
 from mbo_bekostiging_bestanden.metadata import (
     bestandsnaam_patroon,
     extra_kolommen,
@@ -61,9 +62,12 @@ def _lees_tekst(path: Path) -> str:
     """
     for encoding in _ENCODINGEN[:-1]:
         try:
-            return path.read_text(encoding=encoding)
+            tekst = path.read_text(encoding=encoding)
         except UnicodeDecodeError:
             continue
+        zet_context("codering", encoding)
+        return tekst
+    zet_context("codering", _ENCODINGEN[-1])
     return path.read_text(encoding=_ENCODINGEN[-1])
 
 
@@ -78,14 +82,22 @@ def _lees_regels(path: Path) -> list[list[str]]:
         ValueError:        Als het bestand leeg is.
     """
     if not path.exists():
-        raise FileNotFoundError(f"Bronbestand niet gevonden: {path}")
+        raise markeer(
+            FileNotFoundError(f"Bronbestand niet gevonden: {path}"),
+            foutcode="bestand_niet_gevonden",
+        )
     content = _lees_tekst(path)
 
     lines = [line.rstrip("\r") for line in content.splitlines() if line.strip()]
     if not lines:
-        raise ValueError(f"Leeg bestand: {path}")
+        raise markeer(ValueError(f"Leeg bestand: {path}"), foutcode="leeg_bestand")
     sep = _detect_separator(lines[0])
-    return [line.rstrip(sep).split(sep) for line in lines]
+    regels = [line.rstrip(sep).split(sep) for line in lines]
+    if meldingen_aan():
+        # Alleen de vorm (in klassen, zie foutmelding.py), nooit de inhoud.
+        zet_context("regels", len(regels))
+        zet_context("kolommen", max(map(len, regels)))
+    return regels
 
 
 @dataclass(frozen=True)
@@ -201,8 +213,13 @@ def _kies_layout(
         for i, (regelnr, _) in enumerate(regels)
     }
     if len(gekozen) > 1:
-        raise ValueError(
-            f"{path}: {rt} gebruikt meerdere layouts in één bestand: {sorted(gekozen)}"
+        raise markeer(
+            ValueError(
+                f"{path}: {rt} gebruikt meerdere layouts in één bestand: "
+                f"{sorted(gekozen)}"
+            ),
+            foutcode="layouts_gemengd",
+            recordtype=rt,
         )
     gekozen_naam = next(iter(gekozen))
     afgewezen = {
@@ -226,13 +243,20 @@ def _passende_layout(
         return passend[0]
     plek = f"{path}: regel {regelnr} ({rt})"
     if len(fouten) == 1:
-        raise ValueError(f"{plek} {next(iter(fouten.values()))[i]}")
-    if not passend:
+        reden = f"{plek} {next(iter(fouten.values()))[i]}"
+    elif not passend:
         details = "; ".join(
             f"{naam}: {per_regel[i]}" for naam, per_regel in fouten.items()
         )
-        raise ValueError(f"{plek} past op geen enkele layout ({details})")
-    raise ValueError(f"{plek} past op meer dan één layout: {passend}")
+        reden = f"{plek} past op geen enkele layout ({details})"
+    else:
+        reden = f"{plek} past op meer dan één layout: {passend}"
+    raise markeer(
+        ValueError(reden),
+        foutcode="regel_past_niet",
+        regelnummer=regelnr,
+        recordtype=rt,
+    )
 
 
 def _uit_bestandsnaam(
@@ -245,9 +269,12 @@ def _uit_bestandsnaam(
     match = re.match(patroon, path.name) if patroon else None
     gevonden = match.groupdict() if match else {}
     if any(not gevonden.get(veld) for veld in velden):
-        raise ValueError(
-            f"{path}: de layout haalt {list(velden)} uit de bestandsnaam, maar "
-            f"{path.name!r} volgt het patroon {patroon!r} niet"
+        raise markeer(
+            ValueError(
+                f"{path}: de layout haalt {list(velden)} uit de bestandsnaam, maar "
+                f"{path.name!r} volgt het patroon {patroon!r} niet"
+            ),
+            foutcode="bestandsnaam_patroon",
         )
     return {veld: gevonden[veld] for veld in velden}
 
@@ -282,8 +309,13 @@ def _parseer(
     for regelnr, fields in enumerate(_lees_regels(path), start=1):
         rt = codes.get(fields[0])
         if rt is None:
-            raise ValueError(
-                f"{path}: regel {regelnr} heeft een onbekend recordtype {fields[0]!r}"
+            raise markeer(
+                ValueError(
+                    f"{path}: regel {regelnr} heeft een onbekend recordtype "
+                    f"{fields[0]!r}"
+                ),
+                foutcode="onbekend_recordtype",
+                regelnummer=regelnr,
             )
         # Een alias (BGO, #460) geeft hetzelfde frame als het recordtype zelf.
         regels_per_type[rt].append((regelnr, [rt, *fields[1:]]))
@@ -297,6 +329,7 @@ def _parseer(
         aanvulling = _uit_bestandsnaam(path, schema_name, layout.uit_bestandsnaam)
         frames[rt] = _naar_frame(regels, layout, _layouts(schema[rt])[0], aanvulling)
         if "varianten" in schema[rt]:
+            zet_context("layout", layout.naam)
             varianten[rt] = {"variant": layout.naam, "afgewezen": afgewezen}
             if aanvulling:
                 varianten[rt]["uit_bestandsnaam"] = aanvulling
@@ -621,10 +654,18 @@ def read_tbgi(path: str | Path) -> dict[str, pl.DataFrame]:
     """
     path = Path(path)
     if not path.exists():
-        raise FileNotFoundError(f"Bronbestand niet gevonden: {path}")
+        raise markeer(
+            FileNotFoundError(f"Bronbestand niet gevonden: {path}"),
+            foutcode="bestand_niet_gevonden",
+        )
 
     velden = {tabel: spec["fields"] for tabel, spec in load_schema("tbgi").items()}
-    root = ET.parse(path).getroot()
+    try:
+        root = ET.parse(path).getroot()
+    except ET.ParseError as fout:
+        # Een afgekapt of kapot XML-bestand: het regelnummer is structuur.
+        markeer(fout, foutcode="xml_onleesbaar", regelnummer=fout.position[0])
+        raise
 
     teldatum_eigen = [
         v for v in velden["Teldatum"] if v not in _TBGI_INSCHRIJVING_CONTEXT

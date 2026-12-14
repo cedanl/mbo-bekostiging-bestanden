@@ -13,7 +13,7 @@ De tool werkt met persoonsgegevens uit DUO-bestanden. Deze pagina zegt wat de to
 - Zonder salt stopt de verwerking. Gebruik voor alle leveringen in één analysemodel dezelfde salt.
 - De ruwe bestanden in `data/01-raw/` zijn de auditbron met de echte identifiers.
 - De app is een lokale, single-user analysetool en wordt bewust niet gehost (#82).
-- Foutmeldingen aan GlitchTip staan standaard uit; zet je ze aan, dan gaan alleen technische foutgegevens mee, geen data ([details](#foutmeldingen-aan-glitchtip)).
+- Foutmeldingen aan GlitchTip staan standaard uit; zet je ze aan, dan gaan alleen technische gegevens en de vorm van de invoer in klassen mee, geen data ([details](#foutmeldingen-aan-glitchtip)).
 
 ## Wat is pseudonimisering in deze tool?
 
@@ -103,7 +103,7 @@ In preview en download zijn persoonskolommen standaard verborgen. Welke kolommen
 
 ## Foutmeldingen aan GlitchTip
 
-De tool kan crashes melden aan de GlitchTip van CEDA, een Sentry-compatibele
+De tool kan fouten melden aan de GlitchTip van CEDA, een Sentry-compatibele
 foutenserver (#484). Dat staat standaard uit: zonder `GLITCHTIP_DSN` verstuurt
 de tool niets en laadt ze de meldcode niet eens.
 
@@ -117,25 +117,52 @@ de tool niets en laadt ze de meldcode niet eens.
 export GLITCHTIP_DSN="<DSN van het GlitchTip-project>"
 ```
 
-**Wat wordt verstuurd** bij een crash, een fout die de tool niet zelf afvangt:
+**Wanneer:** bij een crash (een fout die de tool niet zelf afvangt) en, sinds
+#486, ook bij een fout die de CLI zelf netjes meldt: een verkeerd pad, een
+afgekeurd bestand of een kwaliteitsfout. Zo'n melding heeft de tag
+`handled=true`; exitcode en de melding op stderr blijven gelijk. In de app gaan
+alleen crashes in een pagina mee; de fouten die Home bij het verwerken zelf
+toont niet.
 
-- het fouttype, bijvoorbeeld `RuntimeError`, zonder het foutbericht;
-- per stap in de stacktrace: het pad binnen het pakket (of alleen de
-  bestandsnaam), de functienaam en het regelnummer;
-- de versie van de tool, de omgeving, het besturingssysteem en de Python-versie.
+**Wat wordt verstuurd** (#486). De tool bouwt elk bericht vóór verzending
+opnieuw op uit alleen de velden hieronder; elke waarde wordt getoetst (vaste
+lijst, patroon of klasse) en wat niet past valt weg. Lukt dat niet, dan gaat er
+niets weg.
 
-**Wat niet:** de inhoud van bestanden of tabellen, foutberichten (die noemen
-paden en waarden), lokale variabelen, broncoderegels, volledige paden, de
-gebruikersnaam, de computernaam, logregels en breadcrumbs. De tool bouwt elk
-bericht vóór verzending opnieuw op uit alleen de velden hierboven; lukt dat
-niet, dan gaat er niets weg.
+| Waar in de melding | Veld | Waarde |
+|---|---|---|
+| uitzondering | fouttype, keten van fouttypen (`__cause__`/`__context__`) | bijvoorbeeld `ValueError`, zonder foutbericht |
+| stacktrace | per stap: pad binnen het pakket (of alleen de bestandsnaam), functienaam, regelnummer in de code | bijv. `mbo_bekostiging_bestanden/ingest.py` en `_parseer` |
+| tags | `opdracht`, `subopdracht` | `mbo` of `app`; `verwerk`, `stapel`, `star` of de pagina |
+| tags | `foutcode`, `categorie`, `handled` | vaste lijst, bijv. `regel_past_niet`, `invoer`, `true` |
+| tags | `stap` (falende stap), `bestandstype`, `codering` | vaste lijst, bijv. `ingest`, `ro`, `cp1252` |
+| breadcrumbs | de namen van de doorlopen pijplijnstappen | bijv. `detecteer_bestandstype`, `ingest` |
+| context `invoer` | grootte van het bestand, aantal regels en kolommen | klasse: `0`, `1-9`, `10-99`, `100-999`, … |
+| context `invoer` | aantal bestanden per type (app) en aantal bronmappen (`stapel`, `star`) | klasse |
+| context `invoer` | regelnummer en recordtype van de regel die faalt | bijv. `4`, `ISP` |
+| context `invoer` | PvE-versie van de veldindeling (layoutjaar), gekozen layoutvariant | bijv. `4.9.2`, `praktijk` |
+| context `invoer` | keuzes: uitvoerformaat, persoonsverwerking, `--allow-quality-errors`, of `--relative-to`, `--scenario` of `--label-col` gezet is | vaste lijst of aan/uit; nooit het pad, label of de scenarionaam |
+| context `verloop` | duur per stap, piekgeheugen, aantal pogingen (starts van dezelfde opdracht in dit proces) | duur in vaste klassen (`<0.1s` … `>=10min`), geheugen in MB-klassen |
+| contexts `app`, `runtime` | versie van de tool, installatiewijze (`index`, `editable`, `map`, `vcs`, `archief`), installer, commit (alleen bij een installatie uit git), Python-versie, versies van polars, streamlit en sentry-sdk | |
+| contexts `os`, `device` | besturingssysteem en versie, taal van de systeeminstelling (`nl`, `en`), processorarchitectuur, aantal CPU's en werkgeheugen | CPU en geheugen in vaste klassen (`4-7`, `8-16GB`) |
+| groepering | fingerprint: fouttype, module en functie van de diepste plek in de tool (anders de foutcode) | geen tekst uit het foutbericht |
 
-- Fouten die de tool zelf netjes meldt (een verkeerd pad, een afgekeurd
-  bestand, een kwaliteitsfout) zijn geen crash en gaan niet mee.
+Groottes en aantallen gaan nooit exact mee: een klasse is grof genoeg om een
+levering niet aan haar omvang te herkennen.
+
+**Wat nooit:** de inhoud van bestanden of tabellen (celwaarden), bestandsnamen
+en paden, foutberichten (die noemen paden en waarden), lokale variabelen,
+broncoderegels, omgevingsvariabelen, argumenten van de opdracht, de
+gebruikersnaam, e-mailadressen, de computernaam, het IP-adres, logregels en
+breadcrumbs van andere bibliotheken. (De server ziet wel het adres van de
+verbinding, zoals elke webserver; in de melding zelf staat het niet.)
+
 - Staan meldingen aan, dan zegt de CLI dat bij elke start op stderr en toont
   de app het in de zijbalk.
 - Een onbereikbare server vertraagt het afsluiten hooguit 2 seconden; een
   mislukte melding verandert niets aan de uitvoer of de exitcode.
+- Staan meldingen uit, dan doet de tool ook geen meetwerk: geen stappen
+  bijhouden, geen klok, geen geheugenmeting en geen bestandsstatistiek.
 - In de app gaan crashes in een pagina mee; een fout in Streamlit zelf, buiten
   een pagina, niet.
 

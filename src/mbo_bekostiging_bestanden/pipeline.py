@@ -8,6 +8,13 @@ import polars as pl
 
 from mbo_bekostiging_bestanden.decode import decode_grondslag, decode_ro, decode_tbgi
 from mbo_bekostiging_bestanden.export import OutputFormat, export_frames
+from mbo_bekostiging_bestanden.foutmelding import (
+    markeer,
+    meldingen_aan,
+    registreer_bestand,
+    stap,
+    zet_context,
+)
 from mbo_bekostiging_bestanden.identiteit import Persoonsverwerking
 from mbo_bekostiging_bestanden.ingest import (
     inventariseer_regels,
@@ -17,6 +24,7 @@ from mbo_bekostiging_bestanden.ingest import (
     read_ro,
     read_tbgi,
 )
+from mbo_bekostiging_bestanden.metadata import pve_bron
 from mbo_bekostiging_bestanden.provenance import bronbestand, met_bronbestanden
 from mbo_bekostiging_bestanden.publicatie import (
     DATAMODEL,
@@ -99,12 +107,18 @@ def run_auto_pipeline(
         ValueError: Als het bestandstype niet herkend wordt.
         KwaliteitsFout: Als fail_on_errors en de status fail is.
     """
-    bestandstype = detect_bestandstype(source)
-    if bestandstype is None:
-        raise ValueError(
-            f"Onbekend bestandstype: {Path(source).name!r}. "
-            f"Ondersteund: {sorted(_PIPELINES)}"
-        )
+    with stap("detecteer_bestandstype"):
+        bestandstype = detect_bestandstype(source)
+        if bestandstype is None:
+            raise markeer(
+                ValueError(
+                    f"Onbekend bestandstype: {Path(source).name!r}. "
+                    f"Ondersteund: {sorted(_PIPELINES)}"
+                ),
+                foutcode="onbekend_bestandstype",
+            )
+    zet_context("bestandstype", bestandstype)
+    registreer_bestand(source)
     return _PIPELINES[bestandstype](
         source,
         target,
@@ -129,45 +143,57 @@ def _run(
 ) -> dict[str, pl.DataFrame]:
     source_path = Path(source)
     target_path = Path(target)
-    controleer_brondatamap(target_path)
+    if meldingen_aan():
+        zet_context("pve_versie", pve_bron()["versie"])
+    with stap("controleer_doel"):
+        controleer_brondatamap(target_path)
 
-    ruw = reader(source_path)
-    frames = decoder(ruw, persoonsverwerking)
-    validator(frames)
+    with stap("ingest"):
+        ruw = reader(source_path)
+    with stap("decode"):
+        frames = decoder(ruw, persoonsverwerking)
+    with stap("validate"):
+        validator(frames)
 
-    # Genereer kwaliteitsrapport (SLR-reconciliatie, parseverlies)
-    levering = source_path.stem  # bijv. "RO_27DV_20240731_20260324"
-    quality_report = check_slr_reconciliation(frames, levering, schema_naam=schema_naam)
-    quality_report.meld_parseverlies(tel_parseverlies(ruw, frames))
-    quality_report.meld_onbekende_datums(tel_onbekende_datums(frames))
-    quality_report.meld_domeinafwijkingen(
-        controleer_waardedomeinen(ruw, schema_naam, getypeerd=frames)
-    )
-    quality_report.domeindekking = dekkingsoverzicht(schema_naam)
-    quality_report.bronbestand = bronbestand(source_path)
-    quality_report.kwaliteitsfouten_toegestaan = not fail_on_errors
-    quality_report.privacyprofiel = PROFIEL_PER_VERWERKING[persoonsverwerking]
-    quality_report.meld_regelinventaris(inventaris(source_path, schema_naam))
-    if layouts is not None:
-        quality_report.layoutvarianten = layouts(source_path, schema_naam)
+    with stap("kwaliteitsrapport"):
+        # SLR-reconciliatie, parseverlies
+        levering = source_path.stem  # bijv. "RO_27DV_20240731_20260324"
+        quality_report = check_slr_reconciliation(
+            frames, levering, schema_naam=schema_naam
+        )
+        quality_report.meld_parseverlies(tel_parseverlies(ruw, frames))
+        quality_report.meld_onbekende_datums(tel_onbekende_datums(frames))
+        quality_report.meld_domeinafwijkingen(
+            controleer_waardedomeinen(ruw, schema_naam, getypeerd=frames)
+        )
+        quality_report.domeindekking = dekkingsoverzicht(schema_naam)
+        quality_report.bronbestand = bronbestand(source_path)
+        quality_report.kwaliteitsfouten_toegestaan = not fail_on_errors
+        quality_report.privacyprofiel = PROFIEL_PER_VERWERKING[persoonsverwerking]
+        quality_report.meld_regelinventaris(inventaris(source_path, schema_naam))
+        if layouts is not None:
+            quality_report.layoutvarianten = layouts(source_path, schema_naam)
 
     # Naast de doelmap bouwen: die wordt in zijn geheel vervangen (#414), en
     # pas na de kwaliteitspoort (#415).
     with staging(target_path.parent) as map_:
-        uitvoer = map_ / target_path.name
-        uitvoer.mkdir()
-        with open(uitvoer / KWALITEITSRAPPORT, "w", encoding="utf-8") as f:
-            json.dump(quality_report.as_dict(), f, indent=2, ensure_ascii=False)
-        export_frames(frames, uitvoer, fmt=fmt)
+        with stap("export"):
+            uitvoer = map_ / target_path.name
+            uitvoer.mkdir()
+            with open(uitvoer / KWALITEITSRAPPORT, "w", encoding="utf-8") as f:
+                json.dump(quality_report.as_dict(), f, indent=2, ensure_ascii=False)
+            export_frames(frames, uitvoer, fmt=fmt)
 
         # Controleer kwaliteitsstatus (#361)
-        if fail_on_errors and quality_report.errors:
-            rapport_pad = bewaar_diagnose(uitvoer, target_path)
-            raise KwaliteitsFout(
-                f"Kwaliteitsstatus fail ({len(quality_report.errors)} error(s)); "
-                f"niet gepubliceerd, zie {rapport_pad}"
-            )
-        publiceer_brondata(map_, uitvoer, target_path)
+        with stap("kwaliteitspoort"):
+            if fail_on_errors and quality_report.errors:
+                rapport_pad = bewaar_diagnose(uitvoer, target_path)
+                raise KwaliteitsFout(
+                    f"Kwaliteitsstatus fail ({len(quality_report.errors)} "
+                    f"error(s)); niet gepubliceerd, zie {rapport_pad}"
+                )
+        with stap("publiceer"):
+            publiceer_brondata(map_, uitvoer, target_path)
 
     return frames
 
@@ -326,40 +352,47 @@ def run_star(
             publicatie blijft ongewijzigd (#363).
     """
     target = Path(target)
-    labels = leveringslabels(sources, relative_to)
-    # Per-levering SLR, parseverlies en bronbestand, onder het label uit de ster.
-    deliveries = {
-        label: lees_leveringsrapport(Path(source) / "quality.json", label)
-        for source, label in zip(sources, labels, strict=True)
-    }
-    identifiers_behouden = _identifiers_behouden(deliveries)
-    invoer = stack_prepared(
-        sources, labels=labels, identifiers_toegestaan=identifiers_behouden
-    )
-    star_tables = build_star(invoer)
-
-    star_tables["meta_leveringen"] = met_bronbestanden(
-        star_tables["meta_leveringen"], deliveries
-    )
-    quality_report = compile_quality_report(
-        star_tables,
-        deliveries=deliveries,
-        scenario=scenario,
-        invoer=invoer,
-        fouten_toegestaan=not fail_on_errors,
-    )
+    zet_context("bronmappen", len(sources))
+    with stap("lees_rapporten"):
+        labels = leveringslabels(sources, relative_to)
+        # Per-levering SLR, parseverlies en bronbestand, onder het label uit de ster.
+        deliveries = {
+            label: lees_leveringsrapport(Path(source) / "quality.json", label)
+            for source, label in zip(sources, labels, strict=True)
+        }
+        identifiers_behouden = _identifiers_behouden(deliveries)
+    with stap("stapel"):
+        invoer = stack_prepared(
+            sources, labels=labels, identifiers_toegestaan=identifiers_behouden
+        )
+    with stap("star"):
+        star_tables = build_star(invoer)
+        star_tables["meta_leveringen"] = met_bronbestanden(
+            star_tables["meta_leveringen"], deliveries
+        )
+    with stap("kwaliteitsrapport"):
+        quality_report = compile_quality_report(
+            star_tables,
+            deliveries=deliveries,
+            scenario=scenario,
+            invoer=invoer,
+            fouten_toegestaan=not fail_on_errors,
+        )
     gepubliceerd = quality_report["provenance"]["gepubliceerd"]
     with staging(target) as map_:
-        export_frames(star_tables, map_ / DATAMODEL)
-        write_quality_json(quality_report, map_ / KWALITEITSRAPPORT)
-        if not gepubliceerd:
-            rapport_pad = bewaar_diagnose(map_, target)
-            raise KwaliteitsFout(
-                "Kwaliteitsstatus fail "
-                f"({quality_report['summary']['total_errors']} error(s)); niet "
-                f"gepubliceerd, zie {rapport_pad}"
-            )
-        publiceer(map_, target)
+        with stap("export"):
+            export_frames(star_tables, map_ / DATAMODEL)
+            write_quality_json(quality_report, map_ / KWALITEITSRAPPORT)
+        with stap("kwaliteitspoort"):
+            if not gepubliceerd:
+                rapport_pad = bewaar_diagnose(map_, target)
+                raise KwaliteitsFout(
+                    "Kwaliteitsstatus fail "
+                    f"({quality_report['summary']['total_errors']} error(s)); niet "
+                    f"gepubliceerd, zie {rapport_pad}"
+                )
+        with stap("publiceer"):
+            publiceer(map_, target)
 
     return star_tables
 

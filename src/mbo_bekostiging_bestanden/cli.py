@@ -18,8 +18,12 @@ import polars as pl
 from mbo_bekostiging_bestanden.export import export_frames
 from mbo_bekostiging_bestanden.foutmelding import (
     OPSTARTMELDING,
+    begin_opdracht,
     init_foutmelding,
     meld_fout,
+    meldingen_aan,
+    stap,
+    zet_context,
 )
 from mbo_bekostiging_bestanden.identiteit import (
     WAARSCHUWING_IDENTIFIERS_BEHOUDEN,
@@ -35,6 +39,9 @@ from mbo_bekostiging_bestanden.stack import stack_prepared
 
 # Exitcode bij quality-status fail (#289); 1 is een ingestfout (#291).
 EXIT_KWALITEIT = 3
+# Standaard van --label-col; een andere waarde is een aan/uit-vlag in een
+# foutmelding (#486), de naam zelf gaat niet mee.
+STANDAARD_LABEL_COL = "levering"
 
 # stdout is alleen ASCII: een Windows-console (cp1252) kan geen "→" coderen en
 # de UnicodeEncodeError kwam als ingestfout met exitcode 1 naar buiten (#353).
@@ -63,12 +70,15 @@ def _verwerk(args: argparse.Namespace) -> None:
 
 
 def _stapel(args: argparse.Namespace) -> None:
-    frames = stack_prepared(
-        args.sources,
-        label_col=args.label_col,
-        relative_to=args.relative_to,
-    )
-    export_frames(frames, args.output, fmt=args.fmt)
+    zet_context("bronmappen", len(args.sources))
+    with stap("stapel"):
+        frames = stack_prepared(
+            args.sources,
+            label_col=args.label_col,
+            relative_to=args.relative_to,
+        )
+    with stap("export"):
+        export_frames(frames, args.output, fmt=args.fmt)
     _meld_resultaat("Gestapeld", frames, args.output)
 
 
@@ -145,7 +155,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_stapel.add_argument(
         "--label-col",
-        default="levering",
+        default=STANDAARD_LABEL_COL,
         dest="label_col",
         help="Naam van de leveringskolom (standaard: levering)",
     )
@@ -196,18 +206,52 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _registreer_vlaggen(args: argparse.Namespace) -> None:
+    """Keuzes uit de argumenten voor een foutmelding (#486): alleen enums en
+    aan/uit, nooit een pad, label of scenarionaam."""
+    if not meldingen_aan():
+        return
+    zet_context("fmt", getattr(args, "fmt", None))
+    zet_context("persoonsverwerking", getattr(args, "persoonsverwerking", None))
+    zet_context(
+        "kwaliteitsfouten_toegestaan", getattr(args, "allow_quality_errors", None)
+    )
+    if hasattr(args, "relative_to"):
+        zet_context("relative_to_gezet", args.relative_to is not None)
+    if hasattr(args, "scenario"):
+        zet_context("scenario_gezet", args.scenario != SCENARIO_ONBEKEND)
+    if hasattr(args, "label_col"):
+        zet_context("label_col_aangepast", args.label_col != STANDAARD_LABEL_COL)
+
+
 def main() -> None:
     if init_foutmelding():
         print(OPSTARTMELDING, file=sys.stderr)
     args = build_parser().parse_args()
+    begin_opdracht("mbo", args.command)
+    _registreer_vlaggen(args)
     try:
         args.func(args)
     except (ValueError, FileNotFoundError) as fout:
         # Fail-closed ingest (#257, #281) of een verkeerd pad (#353): de
-        # melding noemt het bestand, dus een traceback voegt niets toe.
+        # melding noemt het bestand, dus een traceback voegt niets toe. Wel
+        # melden (#486): de foutcode en de vorm van de invoer helpen bij het
+        # naspelen; het bericht zelf gaat niet mee.
+        foutcode = (
+            "bestand_niet_gevonden"
+            if isinstance(fout, FileNotFoundError)
+            else "invoer_ongeldig"
+        )
+        meld_fout(fout, categorie="invoer", foutcode=foutcode, afgehandeld=True)
         print(f"mbo {args.command}: {fout}", file=sys.stderr)
         sys.exit(1)
     except KwaliteitsFout as fout:
+        meld_fout(
+            fout,
+            categorie="kwaliteit",
+            foutcode="kwaliteitsstatus_fail",
+            afgehandeld=True,
+        )
         print(f"mbo {args.command}: {fout}", file=sys.stderr)
         sys.exit(EXIT_KWALITEIT)
     except Exception as fout:
