@@ -1,13 +1,15 @@
-"""Foutmeldingen aan GlitchTip: opt-in, zonder data (#484).
+"""Foutmeldingen aan GlitchTip: opt-in, zonder data (#484), met structuur (#486).
 
 Alle DSN's hier zijn nep; het transport vangt de enveloppen op, er gaat niets
-over het netwerk behalve bij de onbereikbare host van criterium 5.
+over het netwerk behalve bij de onbereikbare host van criterium 5 (#484).
 """
 
 import getpass
 import importlib.metadata
 import json
+import os
 import platform
+import re
 import socket
 import subprocess
 import sys
@@ -27,15 +29,29 @@ from mbo_bekostiging_bestanden.foutmelding import (
     ENV_OMGEVING,
     ENV_UIT,
     OPSTARTMELDING,
+    STAPPEN,
+    begin_opdracht,
     init_foutmelding,
+    klasse,
+    markeer,
     meld_fout,
     scrub,
+    stap,
+    zet_context,
 )
 
 NEP_DSN = "https://nepsleutel@glitchtip.invalid/1"
 # Herkenbaar in elke serialisatie: komt in pad, inhoud, hostnaam en gebruiker.
 TEKST = "VERKLIKKER7319"
 _MAIN = str(Path(__file__).parents[1] / "app" / "main.py")
+_DEMO_RO = (
+    Path(__file__).parents[1] / "data/01-raw/demo/h15/RO_21CY_20250730_20250731.csv"
+)
+_DEMO_TBGI = (
+    Path(__file__).parents[1] / "data/01-raw/demo/h16/TBGI_25LX_2027_20251124.XML"
+)
+_SALT = "ci-test-key-do-not-use-in-production"
+_KLASSE = re.compile(r"0|10*-9+")
 
 
 class VangTransport(Transport):
@@ -63,6 +79,10 @@ def schone_sentry(monkeypatch):
         monkeypatch.delenv(naam, raising=False)
     monkeypatch.setattr(foutmelding, "_actieve_instelling", None)
     monkeypatch.setattr(foutmelding, "_client", None)
+    monkeypatch.setattr(foutmelding, "_context", {})
+    monkeypatch.setattr(foutmelding, "_stappen", [])
+    monkeypatch.setattr(foutmelding, "_duur", {})
+    monkeypatch.setattr(foutmelding, "_pogingen", {})
     yield
     sentry_sdk.get_client().close(timeout=0)
     sentry_sdk.get_global_scope().set_client(None)
@@ -95,6 +115,13 @@ def vang(monkeypatch):
 def _draai_cli(monkeypatch, *argv: str) -> None:
     monkeypatch.setattr(sys, "argv", ["mbo", *argv])
     cli.main()
+
+
+def _exitcode(monkeypatch, *argv: str) -> int | str | None:
+    """Draai de CLI tot de ``SystemExit`` van een netjes gemelde fout."""
+    with pytest.raises(SystemExit) as exit_info:
+        _draai_cli(monkeypatch, *argv)
+    return exit_info.value.code
 
 
 def _crash_op_bestand(pad: Path) -> None:
@@ -165,13 +192,20 @@ def test_omgeving_uit_env_met_terugval_op_lokaal(monkeypatch, vang, waarde, verw
     assert event["environment"] == verwacht
 
 
-def test_een_ingevangen_fout_wordt_niet_gemeld(monkeypatch, vang, capsys, tmp_path):
-    """ValueError/FileNotFoundError zijn gebruikersfouten, geen crash."""
-    with pytest.raises(SystemExit) as exit_info:
-        _draai_cli(monkeypatch, "verwerk", str(tmp_path / "bestaat-niet.csv"), "uit")
-    assert exit_info.value.code == 1
+def test_een_ingevangen_fout_gaat_mee_als_handled(monkeypatch, vang, capsys, tmp_path):
+    """Gebruikersfouten gaan sinds #486 mee, met foutcode en zonder bericht.
+
+    Exitcode en stderr blijven zoals ze waren.
+    """
+    ontbreekt = tmp_path / f"RO_{TEKST}.csv"
+    assert _exitcode(monkeypatch, "verwerk", str(ontbreekt), "uit") == 1
     assert capsys.readouterr().err.splitlines()[-1].startswith("mbo verwerk: ")
-    assert vang.events == []
+    [event] = vang.events
+    assert event["tags"]["handled"] == "true"
+    assert event["tags"]["categorie"] == "invoer"
+    assert event["tags"]["foutcode"] == "bestand_niet_gevonden"
+    assert event["exception"]["values"][-1]["mechanism"]["handled"] is True
+    assert TEKST not in vang.json()
 
 
 # ---------------------------------------------------------------------------
@@ -188,6 +222,7 @@ def test_init_argumenten_sturen_geen_persoonsgegevens(monkeypatch, init_args):
     assert kw["include_local_variables"] is False
     assert kw["include_source_context"] is False
     assert kw["max_breadcrumbs"] == 0
+    assert kw["in_app_include"] == ["mbo_bekostiging_bestanden"]
     assert kw["max_request_body_size"] == "never"
     assert kw["traces_sample_rate"] == 0
     assert kw["shutdown_timeout"] <= 2
@@ -388,6 +423,9 @@ def test_app_meldt_een_crash_in_een_pagina(monkeypatch, vang):
     assert app.exception
     [event] = vang.events
     assert event["exception"]["values"][0]["type"] == "RuntimeError"
+    assert event["tags"]["opdracht"] == "app"
+    assert event["tags"]["subopdracht"] == "home"
+    assert event["tags"]["handled"] == "false"
     assert TEKST not in vang.json()
 
 
@@ -445,3 +483,524 @@ def test_cli_importeert_sentry_sdk_pas_bij_een_dsn():
         [sys.executable, "-c", code], capture_output=True, text=True, check=True
     )
     assert uit.stdout.strip() == "False"
+
+
+@pytest.mark.parametrize("env", [{}, {ENV_DSN: NEP_DSN, ENV_UIT: "1"}])
+def test_een_hele_run_importeert_geen_sentry_sdk_als_meldingen_uit_staan(tmp_path, env):
+    """Ook na een volledige ``mbo verwerk`` (met haken in pipeline en ingest)."""
+    code = (
+        "import sys, mbo_bekostiging_bestanden.cli as cli\n"
+        f"sys.argv = ['mbo', 'verwerk', {str(_DEMO_RO)!r}, {str(tmp_path / 'uit')!r}]\n"
+        "cli.main()\n"
+        "print('sentry_sdk' in sys.modules)"
+    )
+    uit = subprocess.run(
+        [sys.executable, "-c", code],
+        capture_output=True,
+        text=True,
+        check=True,
+        env={
+            **{k: v for k, v in os.environ.items() if not k.startswith("GLITCHTIP_")},
+            "MBO_PSEUDONIMISERING_SALT": _SALT,
+            **env,
+        },
+    )
+    assert uit.stdout.splitlines()[-1] == "False"
+
+
+# ---------------------------------------------------------------------------
+# #486: structurele context, zonder gegevens
+# ---------------------------------------------------------------------------
+
+_TAGS = {
+    "opdracht",
+    "subopdracht",
+    "bestandstype",
+    "codering",
+    "foutcode",
+    "categorie",
+    "stap",
+    "handled",
+}
+_EVENTVELDEN = {
+    "event_id",
+    "timestamp",
+    "level",
+    "platform",
+    "release",
+    "environment",
+    "sdk",
+    "exception",
+    "tags",
+    "contexts",
+    "breadcrumbs",
+    "fingerprint",
+}
+
+
+def _ro_regels() -> list[str]:
+    return _DEMO_RO.read_text(encoding="utf-8").splitlines()
+
+
+# Velden van een ISP-regel tot en met Niveau; IndicatieBekostigbaar (verplicht)
+# en verder ontbreken dan (ro_schema.toml).
+_ISP_ZONDER_INDICATIE = 8
+
+
+def _zonder_indicatie(regel: str) -> str:
+    return ";".join(regel.split(";")[:_ISP_ZONDER_INDICATIE])
+
+
+def _afgekapt() -> bytes:
+    """Afgebroken midden in regel 5 (een ISP-regel), zoals bij een halve kopie."""
+    regels = _ro_regels()
+    return ("\n".join(regels[:4]) + "\n" + regels[4][:5]).encode("utf-8")
+
+
+def _verkeerde_codering() -> bytes:
+    return _DEMO_RO.read_text(encoding="utf-8").encode("utf-16")
+
+
+def _ontbrekende_kolom() -> bytes:
+    """Elke ISP-regel mist de verplichte kolom IndicatieBekostigbaar en wat volgt;
+    de eerste ISP-regel is regel 4."""
+    regels = [_zonder_indicatie(r) if r.startswith("ISP;") else r for r in _ro_regels()]
+    return ("\n".join(regels) + "\n").encode("utf-8")
+
+
+def _cli_event(monkeypatch, vang, tmp_path, inhoud: bytes, naam: str) -> dict:
+    """Draai ``mbo verwerk`` op een synthetisch bestand en geef het ene event."""
+    bron = tmp_path / naam
+    bron.write_bytes(inhoud)
+    monkeypatch.setenv("MBO_PSEUDONIMISERING_SALT", _SALT)
+    assert _exitcode(monkeypatch, "verwerk", str(bron), str(tmp_path / "uit")) == 1
+    [event] = vang.events
+    return event
+
+
+# Criterium 1: tags en contexten -------------------------------------------
+
+
+def test_event_bevat_de_toegestane_tags_en_contexten(monkeypatch, vang, tmp_path):
+    event = _cli_event(monkeypatch, vang, tmp_path, _ontbrekende_kolom(), _DEMO_RO.name)
+
+    assert set(event) <= _EVENTVELDEN
+    assert set(event["tags"]) == _TAGS
+    assert event["tags"] == {
+        "opdracht": "mbo",
+        "subopdracht": "verwerk",
+        "bestandstype": "ro",
+        "codering": "utf-8-sig",
+        "foutcode": "regel_past_niet",
+        "categorie": "invoer",
+        "stap": "ingest",
+        "handled": "true",
+    }
+    contexten = event["contexts"]
+    assert set(contexten) == {"app", "runtime", "os", "device", "invoer", "verloop"}
+    assert {"app_name", "app_version", "installatie"} <= set(contexten["app"])
+    assert {"name", "version", "bibliotheken"} <= set(contexten["runtime"])
+    assert "polars" in contexten["runtime"]["bibliotheken"]
+    assert {"name", "version"} <= set(contexten["os"])
+    assert {"arch", "cpu_aantal"} <= set(contexten["device"])
+    assert set(contexten["invoer"]) == {
+        "fmt",
+        "persoonsverwerking",
+        "kwaliteitsfouten_toegestaan",
+        "bestandstype",
+        "grootte_bytes",
+        "pve_versie",
+        "codering",
+        "regels",
+        "kolommen",
+        "regelnummer",
+        "recordtype",
+    }
+    assert {
+        "opdracht",
+        "subopdracht",
+        "pogingen",
+        "foutcode",
+        "categorie",
+        "handled",
+        "falende_stap",
+        "keten",
+        "duur",
+    } <= set(contexten["verloop"])
+    stappen = [b["message"] for b in event["breadcrumbs"]["values"]]
+    assert stappen == ["detecteer_bestandstype", "controleer_doel", "ingest"]
+    assert set(stappen) <= set(STAPPEN)
+    assert event["fingerprint"] == [
+        "ValueError",
+        "mbo_bekostiging_bestanden.ingest",
+        "_passende_layout",
+    ]
+
+
+# Criterium 2: lektest -------------------------------------------------------
+
+
+def test_lektest_kanaries_in_invoer_argumenten_env_en_bericht(
+    monkeypatch, vang, tmp_path
+):
+    email = f"{TEKST.lower()}@voorbeeld.nl"
+    vraag = f"hoeveel studenten {TEKST.lower()} zijn er"
+    home = tmp_path / f"home-{TEKST}"
+    bron = home / f"map-{TEKST}" / f"RO_{TEKST}_20250101_20251231.csv"
+    bron.parent.mkdir(parents=True)
+    regels = _ro_regels()
+    # Onbekend recordtype: de cel staat letterlijk in het foutbericht.
+    regels[3] = f"{TEKST};{email};{vraag};123456789"
+    bron.write_text("\n".join(regels) + "\n", encoding="utf-8")
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("USER", f"gebruiker-{TEKST}")
+    monkeypatch.setenv("LOGNAME", f"gebruiker-{TEKST}")
+    monkeypatch.setenv("EMAIL", email)
+    monkeypatch.setenv("MBO_VRAAG", vraag)
+    monkeypatch.setenv("MBO_PSEUDONIMISERING_SALT", _SALT)
+    monkeypatch.setattr(socket, "gethostname", lambda: f"host-{TEKST}")
+
+    uitmap = home / f"uit-{TEKST}"
+    assert _exitcode(monkeypatch, "verwerk", str(bron), str(uitmap)) == 1
+    tekst = vang.json()
+    for kanarie in (TEKST, TEKST.lower(), email, "voorbeeld.nl", str(tmp_path)):
+        assert kanarie not in tekst
+    assert "123456789" not in tekst
+    [event] = vang.events
+    assert event["tags"]["foutcode"] == "onbekend_recordtype"
+    assert event["contexts"]["invoer"]["regelnummer"] == 4
+    assert event["exception"]["values"][-1]["value"] == "ValueError"
+
+
+def test_niet_toegestane_velden_komen_er_niet_door(vang):
+    assert init_foutmelding() is True
+    begin_opdracht("mbo", "verwerk")
+    sentry_sdk.set_tag("geheim", TEKST)
+    sentry_sdk.set_context("geheim", {"waarde": TEKST})
+    sentry_sdk.set_extra("geheim", TEKST)
+    sentry_sdk.set_user({"email": f"{TEKST}@voorbeeld.nl", "username": TEKST})
+    sentry_sdk.add_breadcrumb(message=TEKST, category=TEKST)
+    zet_context(f"geheim_{TEKST}", TEKST)
+    zet_context("codering", TEKST)
+    zet_context("regels", TEKST)
+    zet_context("bestandstype", TEKST)
+    # Wat buiten zet_context in de context belandt, toetst scrub opnieuw.
+    foutmelding._context["geheim"] = TEKST
+    foutmelding._context["opdracht"] = TEKST
+    foutmelding._stappen.append(TEKST)
+    foutmelding._duur[TEKST] = TEKST
+
+    try:
+        with stap("ingest"):
+            raise ValueError(f"bericht {TEKST}")
+    except ValueError as fout:
+        markeer(fout, foutcode=TEKST, regelnummer=TEKST, geheim=TEKST)
+        markering = getattr(fout, "_foutmelding_context")
+        markering["recordtype"] = TEKST
+        markering["geheim"] = TEKST
+        meld_fout(fout)
+
+    assert TEKST not in vang.json()
+    [event] = vang.events
+    assert set(event) <= _EVENTVELDEN
+    assert set(event["tags"]) <= _TAGS
+    assert "opdracht" not in event["tags"]
+    assert set(event["contexts"]) == {
+        "app",
+        "runtime",
+        "os",
+        "device",
+        "invoer",
+        "verloop",
+    }
+    assert [b["message"] for b in event["breadcrumbs"]["values"]] == ["ingest"]
+    assert event["exception"]["values"][-1]["value"] == "ValueError"
+
+
+def test_scrub_negeert_velden_buiten_de_allowlist_in_het_event():
+    event = {
+        "event_id": "b" * 32,
+        "release": TEKST,
+        "server_name": TEKST,
+        "tags": {"geheim": TEKST},
+        "extra": {"geheim": TEKST},
+        "user": {"email": f"{TEKST}@voorbeeld.nl"},
+        "request": {"url": f"https://{TEKST}.nl"},
+        "modules": {TEKST: "1.0"},
+        "contexts": {"geheim": {"x": TEKST}, "os": {"name": TEKST}},
+        "breadcrumbs": {"values": [{"message": TEKST}]},
+        "fingerprint": [TEKST],
+        "exception": {
+            "values": [
+                {
+                    "type": f"/home/{TEKST}",
+                    "value": TEKST,
+                    "module": f"/home/{TEKST}",
+                    "mechanism": {"type": "generic", "data": {"x": TEKST}},
+                    "stacktrace": {"frames": []},
+                }
+            ]
+        },
+    }
+    schoon = scrub(event, {})
+    assert schoon is not None
+    assert TEKST not in json.dumps(schoon)
+    assert schoon["fingerprint"] == ["Fout", "onbekend"]
+
+
+# Criterium 3: klassen -------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("aantal", "verwacht"),
+    [
+        (0, "0"),
+        (1, "1-9"),
+        (9, "1-9"),
+        (10, "10-99"),
+        (99, "10-99"),
+        (100, "100-999"),
+        (999, "100-999"),
+        (1000, "1000-9999"),
+        (10**9, "1000000000-9999999999"),
+    ],
+)
+def test_klasse_is_een_macht_van_tien(aantal, verwacht):
+    assert klasse(aantal) == verwacht
+
+
+@pytest.mark.parametrize("waarde", [-1, True, 1.5, "10", None])
+def test_klasse_weigert_wat_geen_aantal_is(waarde):
+    assert klasse(waarde) is None
+
+
+@pytest.mark.parametrize(
+    ("seconden", "verwacht"),
+    [(0, "<0.1s"), (0.1, "0.1-1s"), (0.99, "0.1-1s"), (1, "1-10s"), (600, ">=10min")],
+)
+def test_duur_in_vaste_klassen(seconden, verwacht):
+    assert foutmelding._duurklasse(seconden) == verwacht
+
+
+@pytest.mark.parametrize(
+    ("cpu", "verwacht"), [(1, "1"), (2, "2-3"), (7, "4-7"), (8, "8-15"), (64, ">=32")]
+)
+def test_cpu_aantal_in_vaste_klassen(cpu, verwacht):
+    klassen, hoogst = foutmelding._CPU_KLASSEN, foutmelding._CPU_HOOGST
+    assert foutmelding._vaste_klasse(cpu, klassen, hoogst) == verwacht
+
+
+# Criterium 4: fingerprint ---------------------------------------------------
+
+
+def _fout_hier(bericht: str) -> None:
+    raise ValueError(bericht)
+
+
+def _fout_daar(bericht: str) -> None:
+    raise ValueError(bericht)
+
+
+def _fingerprint_van(vang, functie, bericht: str) -> list[str]:
+    try:
+        functie(bericht)
+    except ValueError as fout:
+        meld_fout(fout)
+    return vang.events[-1]["fingerprint"]
+
+
+def test_fingerprint_volgt_de_plek_niet_het_bericht(vang):
+    assert init_foutmelding() is True
+    hier = _fingerprint_van(vang, _fout_hier, f"pad /home/{TEKST}/a.csv")
+    hier_ander_bericht = _fingerprint_van(vang, _fout_hier, "heel ander bericht")
+    daar = _fingerprint_van(vang, _fout_daar, "heel ander bericht")
+
+    assert hier == hier_ander_bericht
+    assert hier != daar
+    assert hier[0] == "ValueError"
+    assert hier[-1] == "_fout_hier"
+    assert TEKST not in json.dumps(hier)
+
+
+def test_fingerprint_zonder_in_app_frame_valt_terug_op_de_foutcode(monkeypatch):
+    monkeypatch.setattr(
+        foutmelding, "_actieve_instelling", (NEP_DSN, "lokaal", foutmelding.PAKKET)
+    )
+    fout = markeer(KeyError("x"), foutcode="leeg_bestand")
+    frame = {"module": "polars.io", "function": "lees", "in_app": False}
+    event = {
+        "exception": {
+            "values": [{"type": "KeyError", "stacktrace": {"frames": [frame]}}]
+        }
+    }
+    schoon = scrub(event, {"exc_info": (KeyError, fout, None)})
+    assert schoon is not None
+    assert schoon["fingerprint"] == ["KeyError", "leeg_bestand"]
+
+
+# Criterium 5: uit is uit ----------------------------------------------------
+
+
+def _tel(monkeypatch) -> dict[str, int]:
+    """Vervang klok, bestandsstatistiek en geheugenmeting door tellers."""
+    tellers = {"klok": 0, "bestandsgrootte": 0, "geheugen": 0}
+
+    def teller(naam, uitkomst):
+        def tel(*_args, **_kwargs):
+            tellers[naam] += 1
+            return uitkomst
+
+        return tel
+
+    monkeypatch.setattr(foutmelding, "_nu", teller("klok", 0.0))
+    monkeypatch.setattr(foutmelding, "_bestandsgrootte", teller("bestandsgrootte", 0))
+    monkeypatch.setattr(foutmelding, "_piekgeheugen", teller("geheugen", None))
+    return tellers
+
+
+@pytest.mark.parametrize("env", [{}, {ENV_DSN: NEP_DSN, ENV_UIT: "1"}])
+def test_zonder_meldingen_doet_de_contextverzameling_geen_werk(
+    monkeypatch, init_args, tmp_path, env
+):
+    for naam, waarde in env.items():
+        monkeypatch.setenv(naam, waarde)
+    monkeypatch.setenv("MBO_PSEUDONIMISERING_SALT", _SALT)
+    tellers = _tel(monkeypatch)
+    bron = tmp_path / _DEMO_RO.name
+    bron.write_bytes(_ontbrekende_kolom())
+
+    _draai_cli(monkeypatch, "verwerk", str(_DEMO_RO), str(tmp_path / "goed"))
+    assert _exitcode(monkeypatch, "verwerk", str(bron), str(tmp_path / "fout")) == 1
+
+    assert tellers == {"klok": 0, "bestandsgrootte": 0, "geheugen": 0}
+    assert init_args == []
+    assert foutmelding._context == {}
+    assert foutmelding._stappen == []
+    assert foutmelding._duur == {}
+    assert foutmelding._pogingen == {}
+
+
+def test_met_meldingen_meten_de_haken_wel(monkeypatch, vang, tmp_path):
+    """Tegenproef van de vorige test: dezelfde run, nu met DSN."""
+    tellers = _tel(monkeypatch)
+    _cli_event(monkeypatch, vang, tmp_path, _ontbrekende_kolom(), _DEMO_RO.name)
+    assert all(tellers.values()), tellers
+
+
+# Criterium 6: echte CLI-runs met synthetische bestanden ---------------------
+
+
+@pytest.mark.parametrize(
+    ("maak", "foutcode", "regelnummer", "codering"),
+    [
+        (_afgekapt, "regel_past_niet", 5, "utf-8-sig"),
+        (_verkeerde_codering, "onbekend_recordtype", 1, "cp1252"),
+        (_ontbrekende_kolom, "regel_past_niet", 4, "utf-8-sig"),
+    ],
+    ids=["afgekapt", "verkeerde-codering", "ontbrekende-kolom"],
+)
+def test_cli_meldt_een_kapot_bestand_met_zijn_vorm(
+    monkeypatch, vang, tmp_path, maak, foutcode, regelnummer, codering
+):
+    inhoud = maak()
+    event = _cli_event(monkeypatch, vang, tmp_path, inhoud, _DEMO_RO.name)
+
+    assert event["tags"]["foutcode"] == foutcode
+    assert event["tags"]["stap"] == "ingest"
+    assert event["tags"]["codering"] == codering
+    invoer = event["contexts"]["invoer"]
+    assert invoer["regelnummer"] == regelnummer
+    assert invoer["grootte_bytes"] == klasse(len(inhoud))
+    for veld in ("grootte_bytes", "regels", "kolommen"):
+        assert _KLASSE.fullmatch(invoer[veld]), (veld, invoer[veld])
+    assert str(len(inhoud)) not in json.dumps(invoer)
+    assert event["contexts"]["verloop"]["falende_stap"] == "ingest"
+    assert event["breadcrumbs"]["values"][-1]["message"] == "ingest"
+
+
+def test_cli_meldt_een_afgekapt_xml_bestand_als_crash(monkeypatch, vang, tmp_path):
+    from xml.etree.ElementTree import ParseError
+
+    bron = tmp_path / _DEMO_TBGI.name
+    bron.write_bytes(_DEMO_TBGI.read_bytes()[:2000])
+    monkeypatch.setenv("MBO_PSEUDONIMISERING_SALT", _SALT)
+
+    with pytest.raises(ParseError):
+        _draai_cli(monkeypatch, "verwerk", str(bron), str(tmp_path / "uit"))
+
+    [event] = vang.events
+    assert event["tags"]["foutcode"] == "xml_onleesbaar"
+    assert event["tags"]["handled"] == "false"
+    assert event["tags"]["bestandstype"] == "tbgi"
+    assert isinstance(event["contexts"]["invoer"]["regelnummer"], int)
+    assert event["fingerprint"][0] == "ParseError"
+
+
+def test_cli_fingerprint_gelijk_bij_gelijke_plek(monkeypatch, vang, tmp_path):
+    """Twee bestanden die op dezelfde regelcontrole stuklopen, groeperen samen."""
+    monkeypatch.setenv("MBO_PSEUDONIMISERING_SALT", _SALT)
+    vingerafdrukken = []
+    for i, inhoud in enumerate(
+        (_afgekapt(), _ontbrekende_kolom(), _verkeerde_codering())
+    ):
+        bron = tmp_path / f"{i}" / _DEMO_RO.name
+        bron.parent.mkdir()
+        bron.write_bytes(inhoud)
+        assert (
+            _exitcode(monkeypatch, "verwerk", str(bron), str(tmp_path / f"u{i}")) == 1
+        )
+        vingerafdrukken.append(vang.events[-1]["fingerprint"])
+    afgekapt, kolom, codering = vingerafdrukken
+    assert afgekapt == kolom
+    assert afgekapt != codering
+
+
+# Stappen, keten en pogingen -------------------------------------------------
+
+
+def test_stap_markeert_de_binnenste_falende_stap(vang):
+    assert init_foutmelding() is True
+    begin_opdracht("mbo", "star")
+    with stap("geen_bekende_stap"):
+        pass
+    try:
+        with stap("star"), stap("kwaliteitsrapport"):
+            raise KeyError("x")
+    except KeyError as fout:
+        meld_fout(fout)
+
+    [event] = vang.events
+    verloop = event["contexts"]["verloop"]
+    assert verloop["falende_stap"] == "kwaliteitsrapport"
+    assert set(verloop["duur"]) == {"star", "kwaliteitsrapport"}
+    assert [b["message"] for b in event["breadcrumbs"]["values"]] == [
+        "star",
+        "kwaliteitsrapport",
+    ]
+
+
+def test_keten_bevat_alleen_de_typen(vang):
+    assert init_foutmelding() is True
+    try:
+        try:
+            raise KeyError(TEKST)
+        except KeyError as oorzaak:
+            raise RuntimeError(TEKST) from oorzaak
+    except RuntimeError as fout:
+        meld_fout(fout)
+
+    [event] = vang.events
+    assert event["contexts"]["verloop"]["keten"] == ["KeyError", "RuntimeError"]
+    assert TEKST not in vang.json()
+
+
+def test_pogingen_tellen_per_opdracht(vang):
+    assert init_foutmelding() is True
+    begin_opdracht("app", "dashboard")
+    begin_opdracht("app", "home")
+    begin_opdracht("app", "dashboard")
+    meld_fout(RuntimeError("x"))
+
+    [event] = vang.events
+    assert event["contexts"]["verloop"]["pogingen"] == 2
+    assert event["tags"]["subopdracht"] == "dashboard"

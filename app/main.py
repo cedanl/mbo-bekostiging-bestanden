@@ -4,9 +4,13 @@ import streamlit as st
 
 from mbo_bekostiging_bestanden.foutmelding import (
     OPSTARTMELDING,
+    begin_opdracht,
     init_foutmelding,
     meld_fout,
 )
+
+# De standaardpagina heeft url_path "" (Streamlit); in een melding heet ze zo.
+STANDAARDPAGINA = "home"
 
 st.set_page_config(
     page_title="MBO-bekostigingsbestanden",
@@ -25,6 +29,9 @@ pg = st.navigation(
 )
 if init_foutmelding():
     st.sidebar.caption(OPSTARTMELDING)
+# Elke Streamlit-run is een eigen opdracht: de context van de vorige run telt
+# niet mee in een melding (#486).
+begin_opdracht("app", pg.url_path or STANDAARDPAGINA)
 try:
     pg.run()
 except Exception as fout:
