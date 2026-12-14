@@ -8,6 +8,7 @@ license = { text = "MIT" }
 authors = [{ name = "CEDA", email = "ceda@cedanl.org" }]
 dependencies = [
     "polars>=1.0",
+    "sentry-sdk>=2.0,<3",
     "streamlit>=1.40",
 ]
 

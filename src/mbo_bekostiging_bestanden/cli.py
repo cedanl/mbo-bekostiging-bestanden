@@ -16,6 +16,11 @@ from pathlib import Path
 import polars as pl
 
 from mbo_bekostiging_bestanden.export import export_frames
+from mbo_bekostiging_bestanden.foutmelding import (
+    OPSTARTMELDING,
+    init_foutmelding,
+    meld_fout,
+)
 from mbo_bekostiging_bestanden.identiteit import (
     WAARSCHUWING_IDENTIFIERS_BEHOUDEN,
     Persoonsverwerking,
@@ -192,6 +197,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main() -> None:
+    if init_foutmelding():
+        print(OPSTARTMELDING, file=sys.stderr)
     args = build_parser().parse_args()
     try:
         args.func(args)
@@ -203,3 +210,7 @@ def main() -> None:
     except KwaliteitsFout as fout:
         print(f"mbo {args.command}: {fout}", file=sys.stderr)
         sys.exit(EXIT_KWALITEIT)
+    except Exception as fout:
+        # Een crash: melden als dat aan staat (#484), de traceback blijft.
+        meld_fout(fout)
+        raise

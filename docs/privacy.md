@@ -13,6 +13,7 @@ De tool werkt met persoonsgegevens uit DUO-bestanden. Deze pagina zegt wat de to
 - Zonder salt stopt de verwerking. Gebruik voor alle leveringen in één analysemodel dezelfde salt.
 - De ruwe bestanden in `data/01-raw/` zijn de auditbron met de echte identifiers.
 - De app is een lokale, single-user analysetool en wordt bewust niet gehost (#82).
+- Foutmeldingen aan GlitchTip staan standaard uit; zet je ze aan, dan gaan alleen technische foutgegevens mee, geen data ([details](#foutmeldingen-aan-glitchtip)).
 
 ## Wat is pseudonimisering in deze tool?
 
@@ -99,3 +100,43 @@ Brondata van vóór v4.0.0 bevat nog BSN/onderwijsnummer; `mbo star` weigert die
 ## Persoonsgegevens in de app
 
 In preview en download zijn persoonskolommen standaard verborgen. Welke kolommen dat zijn, staat bij [de interactieve app](aan-de-slag.md#interactieve-app).
+
+## Foutmeldingen aan GlitchTip
+
+De tool kan crashes melden aan de GlitchTip van CEDA, een Sentry-compatibele
+foutenserver (#484). Dat staat standaard uit: zonder `GLITCHTIP_DSN` verstuurt
+de tool niets en laadt ze de meldcode niet eens.
+
+| Env-var | Betekenis |
+|---|---|
+| `GLITCHTIP_DSN` | Adres (DSN) van het GlitchTip-project. Leeg of niet gezet: meldingen uit |
+| `GLITCHTIP_UIT` | `1` zet meldingen uit, ook als `GLITCHTIP_DSN` gezet is |
+| `GLITCHTIP_OMGEVING` | `lokaal` (standaard), `test` of `productie`; een andere waarde telt als `lokaal` |
+
+```bash
+export GLITCHTIP_DSN="<DSN van het GlitchTip-project>"
+```
+
+**Wat wordt verstuurd** bij een crash, een fout die de tool niet zelf afvangt:
+
+- het fouttype, bijvoorbeeld `RuntimeError`, zonder het foutbericht;
+- per stap in de stacktrace: het pad binnen het pakket (of alleen de
+  bestandsnaam), de functienaam en het regelnummer;
+- de versie van de tool, de omgeving, het besturingssysteem en de Python-versie.
+
+**Wat niet:** de inhoud van bestanden of tabellen, foutberichten (die noemen
+paden en waarden), lokale variabelen, broncoderegels, volledige paden, de
+gebruikersnaam, de computernaam, logregels en breadcrumbs. De tool bouwt elk
+bericht vóór verzending opnieuw op uit alleen de velden hierboven; lukt dat
+niet, dan gaat er niets weg.
+
+- Fouten die de tool zelf netjes meldt (een verkeerd pad, een afgekeurd
+  bestand, een kwaliteitsfout) zijn geen crash en gaan niet mee.
+- Staan meldingen aan, dan zegt de CLI dat bij elke start op stderr en toont
+  de app het in de zijbalk.
+- Een onbereikbare server vertraagt het afsluiten hooguit 2 seconden; een
+  mislukte melding verandert niets aan de uitvoer of de exitcode.
+- In de app gaan crashes in een pagina mee; een fout in Streamlit zelf, buiten
+  een pagina, niet.
+
+**Uitzetten:** laat `GLITCHTIP_DSN` leeg, of zet `GLITCHTIP_UIT=1`.

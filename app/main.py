@@ -2,6 +2,12 @@
 
 import streamlit as st
 
+from mbo_bekostiging_bestanden.foutmelding import (
+    OPSTARTMELDING,
+    init_foutmelding,
+    meld_fout,
+)
+
 st.set_page_config(
     page_title="MBO-bekostigingsbestanden",
     page_icon="📊",
@@ -17,4 +23,11 @@ pg = st.navigation(
     ],
     position="sidebar",
 )
-pg.run()
+if init_foutmelding():
+    st.sidebar.caption(OPSTARTMELDING)
+try:
+    pg.run()
+except Exception as fout:
+    # Streamlit toont de fout zelf; hier alleen melden als dat aan staat (#484).
+    meld_fout(fout)
+    raise
