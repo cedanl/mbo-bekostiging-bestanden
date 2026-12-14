@@ -144,14 +144,18 @@ git.
 
 ## Foutmeldingen
 
-De tool kan crashes melden aan de GlitchTip van CEDA, maar alleen als je
-`GLITCHTIP_DSN` zet; standaard gaat er niets weg. Bij een crash gaan alleen het
-fouttype, functienamen, regelnummers en paden binnen het pakket mee, plus de
-versie, de omgeving (`GLITCHTIP_OMGEVING`: `lokaal`, `test` of `productie`) en
-het besturingssysteem. Niet mee: data uit je bestanden, foutberichten, lokale
-variabelen, volledige paden, je gebruikersnaam of computernaam. Staat het aan,
-dan meldt de CLI dat op stderr en de app in de zijbalk. Uitzetten: laat
-`GLITCHTIP_DSN` leeg of zet `GLITCHTIP_UIT=1`. Zie
+De tool kan fouten melden aan de GlitchTip van CEDA, maar alleen als je
+`GLITCHTIP_DSN` zet; standaard gaat er niets weg en doet de tool ook geen
+meetwerk. Bij een crash, en bij een fout die de CLI zelf netjes meldt (tag
+`handled=true`), gaat alleen structuur mee: fouttype en -keten, functienamen,
+regelnummers en paden binnen het pakket, de doorlopen stappen en de falende
+stap, een foutcode, de vorm van de invoer in klassen (grootte, regels,
+kolommen, codering, regelnummer van de foute regel), versies, de omgeving
+(`GLITCHTIP_OMGEVING`: `lokaal`, `test` of `productie`) en het
+besturingssysteem. Niet mee: data uit je bestanden, bestandsnamen, paden,
+foutberichten, lokale variabelen, omgevingsvariabelen, je gebruikersnaam of
+computernaam. Staat het aan, dan meldt de CLI dat op stderr en de app in de
+zijbalk. Uitzetten: laat `GLITCHTIP_DSN` leeg of zet `GLITCHTIP_UIT=1`. Zie
 [Privacy](docs/privacy.md#foutmeldingen-aan-glitchtip).
 
 ## Data
