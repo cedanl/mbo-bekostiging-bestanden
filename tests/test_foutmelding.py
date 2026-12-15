@@ -738,6 +738,7 @@ def test_scrub_weigert_release_met_onverwachte_tekens(release):
 
     schoon = scrub(event, {})
 
+    assert schoon is not None
     assert "release" not in schoon
     assert TEKST not in json.dumps(schoon)
 
@@ -749,7 +750,10 @@ def test_scrub_laat_release_met_voorvoegsel_door():
         "exception": {"values": [{"type": "ValueError", "value": "x"}]},
     }
 
-    assert scrub(event, {})["release"] == "mbo-bekostiging-bestanden@4.1.0+dev.a35dd86f"
+    schoon = scrub(event, {})
+
+    assert schoon is not None
+    assert schoon["release"] == "mbo-bekostiging-bestanden@4.1.0+dev.a35dd86f"
 
 
 def test_scrub_negeert_velden_buiten_de_allowlist_in_het_event():
