@@ -172,7 +172,9 @@ def test_crash_in_cli_geeft_precies_een_event(monkeypatch, vang, tmp_path):
     [event] = vang.events
     [uitzondering] = event["exception"]["values"]
     assert uitzondering["type"] == "RuntimeError"
-    assert event["release"] == importlib.metadata.version("mbo-bekostiging-bestanden")
+    versie = importlib.metadata.version("mbo-bekostiging-bestanden")
+    assert event["release"] == f"mbo-bekostiging-bestanden@{versie}"
+    assert event["contexts"]["app"]["app_version"] == versie
     assert event["environment"] == "lokaal"
     assert event["contexts"]["os"]["name"] == platform.system()
 
@@ -715,6 +717,39 @@ def test_niet_toegestane_velden_komen_er_niet_door(vang):
     }
     assert [b["message"] for b in event["breadcrumbs"]["values"]] == ["ingest"]
     assert event["exception"]["values"][-1]["value"] == "ValueError"
+
+
+@pytest.mark.parametrize(
+    "release",
+    [
+        f"mbo-bekostiging-bestanden@1.0-{TEKST}/x",
+        f"mbo-bekostiging-bestanden@{TEKST}",
+        "mbo-bekostiging-bestanden@",
+        "andere-app@1.0.0",
+        "1.0.0",
+    ],
+)
+def test_scrub_weigert_release_met_onverwachte_tekens(release):
+    event = {
+        "event_id": "c" * 32,
+        "release": release,
+        "exception": {"values": [{"type": "ValueError", "value": TEKST}]},
+    }
+
+    schoon = scrub(event, {})
+
+    assert "release" not in schoon
+    assert TEKST not in json.dumps(schoon)
+
+
+def test_scrub_laat_release_met_voorvoegsel_door():
+    event = {
+        "event_id": "c" * 32,
+        "release": "mbo-bekostiging-bestanden@4.1.0+dev.a35dd86f",
+        "exception": {"values": [{"type": "ValueError", "value": "x"}]},
+    }
+
+    assert scrub(event, {})["release"] == "mbo-bekostiging-bestanden@4.1.0+dev.a35dd86f"
 
 
 def test_scrub_negeert_velden_buiten_de_allowlist_in_het_event():
