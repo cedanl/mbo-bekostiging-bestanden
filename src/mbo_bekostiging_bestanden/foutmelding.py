@@ -285,6 +285,12 @@ def _modulenaam(pakket: str) -> str:
     return pakket.replace("-", "_")
 
 
+def _release(pakket: str) -> str | None:
+    """``<pakket>@<versie>``, zodat de Releases-pagina van GlitchTip leesbaar is."""
+    versie = _versie(pakket)
+    return f"{pakket}@{versie}" if versie else None
+
+
 def _init_argumenten(dsn: str, omgeving: str, pakket: str) -> dict[str, Any]:
     from sentry_sdk.integrations.atexit import AtexitIntegration
     from sentry_sdk.integrations.dedupe import DedupeIntegration
@@ -292,7 +298,7 @@ def _init_argumenten(dsn: str, omgeving: str, pakket: str) -> dict[str, Any]:
 
     return {
         "dsn": dsn,
-        "release": _versie(pakket),
+        "release": _release(pakket),
         "environment": omgeving,
         "send_default_pii": False,
         "include_local_variables": False,
@@ -646,14 +652,14 @@ def _zonder_leeg(waarden: dict[str, Any]) -> dict[str, Any]:
     return {k: v for k, v in waarden.items() if v is not None}
 
 
-def _omgevingscontexten(release: str | None, pakket: str) -> dict[str, Any]:
+def _omgevingscontexten(versie: str | None, pakket: str) -> dict[str, Any]:
     """``app``, ``runtime``, ``os`` en ``device``: versies en klassen."""
     machine = platform.machine()
     cpu = os.cpu_count()
     geheugen = _totaal_geheugen()
     return {
         "app": _zonder_leeg(
-            {"app_name": pakket, "app_version": release, **_installatie(pakket)}
+            {"app_name": pakket, "app_version": versie, **_installatie(pakket)}
         ),
         "runtime": {
             "name": platform.python_implementation(),
@@ -725,11 +731,16 @@ def scrub(event: dict[str, Any], hint: dict[str, Any]) -> dict[str, Any] | None:
             if isinstance(event.get(k), _SCALAIR)
         }
         release = event.get("release")
-        release = (
-            release if isinstance(release, str) and _VERSIE.fullmatch(release) else None
+        voorvoegsel = f"{pakket}@"
+        versie = (
+            release.removeprefix(voorvoegsel)
+            if isinstance(release, str) and release.startswith(voorvoegsel)
+            else None
         )
-        if release:
-            schoon["release"] = release
+        if versie is not None and not _VERSIE.fullmatch(versie):
+            versie = None
+        if versie:
+            schoon["release"] = voorvoegsel + versie
         if event.get("environment") in OMGEVINGEN:
             schoon["environment"] = event["environment"]
         sdk = event.get("sdk") or {}
@@ -762,7 +773,7 @@ def scrub(event: dict[str, Any], hint: dict[str, Any]) -> dict[str, Any] | None:
 
         schoon["exception"] = {"values": waarden}
         schoon["tags"] = tags
-        schoon["contexts"] = {**_omgevingscontexten(release, pakket), **eigen}
+        schoon["contexts"] = {**_omgevingscontexten(versie, pakket), **eigen}
         schoon["breadcrumbs"] = _breadcrumbs()
         schoon["fingerprint"] = _fingerprint(
             waarden[-1], velden.get("foutcode"), _modulenaam(pakket)

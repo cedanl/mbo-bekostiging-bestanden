@@ -143,7 +143,7 @@ niets weg.
 | context `invoer` | PvE-versie van de veldindeling (layoutjaar), gekozen layoutvariant | bijv. `4.9.2`, `praktijk` |
 | context `invoer` | keuzes: uitvoerformaat, persoonsverwerking, `--allow-quality-errors`, of `--relative-to`, `--scenario` of `--label-col` gezet is | vaste lijst of aan/uit; nooit het pad, label of de scenarionaam |
 | context `verloop` | duur per stap, piekgeheugen, aantal pogingen (starts van dezelfde opdracht in dit proces) | duur in vaste klassen (`<0.1s` … `>=10min`), geheugen in MB-klassen |
-| contexts `app`, `runtime` | versie van de tool, installatiewijze (`index`, `editable`, `map`, `vcs`, `archief`), installer, commit (alleen bij een installatie uit git), Python-versie, versies van polars, streamlit en sentry-sdk | |
+| contexts `app`, `runtime` | versie van de tool (het `release`-veld heeft de naamconventie `<product>@<versie>`, bijv. `mbo-bekostiging-bestanden@4.1.0`), installatiewijze (`index`, `editable`, `map`, `vcs`, `archief`), installer, commit (alleen bij een installatie uit git), Python-versie, versies van polars, streamlit en sentry-sdk | |
 | contexts `os`, `device` | besturingssysteem en versie, taal van de systeeminstelling (`nl`, `en`), processorarchitectuur, aantal CPU's en werkgeheugen | CPU en geheugen in vaste klassen (`4-7`, `8-16GB`) |
 | groepering | fingerprint: fouttype, module en functie van de diepste plek in de tool (anders de foutcode) | geen tekst uit het foutbericht |
 
