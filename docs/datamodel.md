@@ -177,7 +177,7 @@ Vervangen leveringen: aantal inschrijvingen en ISP-perioden dat door een recente
 
 Praktijkverklaringen (recordtype `PVG`, nieuw in PvE 4.9) staan in de brondata (`PVG.parquet` in
 `02-prepared`, RO en GRONDSLAG), gepseudonimiseerd zoals de andere recordtypes. Het star schema heeft er nog
-geen tabel voor; die volgt na een besluit (#465). De dekking in `quality.json` noemt PVG met een verklaring en
+geen tabel voor; bewust (besluit A1, #465): pas bij echte leveringen vanaf 08-2027 en na #464. De dekking in `quality.json` noemt PVG met een verklaring en
 zonder ernst ([PVG](recordtypes/pvg.md)).
 
 

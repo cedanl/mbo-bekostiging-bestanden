@@ -108,7 +108,7 @@ bouwt verder op de brondata.
 
 ### Nieuwe recordtypes en tellers uit PvE 4.9
 
-**Keuze:** Het recordtype **PVG** (praktijkverklaring) wordt ingelezen en gaat als `PVG.parquet` naar de brondata, door dezelfde pseudonimisering als de andere recordtypes; het analysemodel krijgt er nog geen tabel voor. De SLR-teller `AantalPVG` is een **optioneel achterveld**: zonder het veld (PvE 4.8.3) volgt geen reconciliatie, met het veld wordt het vergeleken met het aantal PVG-regels zoals de andere tellers
+**Keuze:** Het recordtype **PVG** (praktijkverklaring) wordt ingelezen en gaat als `PVG.parquet` naar de brondata, door dezelfde pseudonimisering als de andere recordtypes; het analysemodel krijgt er geen tabel voor (besluit A1, zie hieronder). De SLR-teller `AantalPVG` is een **optioneel achterveld**: zonder het veld (PvE 4.8.3) volgt geen reconciliatie, met het veld wordt het vergeleken met het aantal PVG-regels zoals de andere tellers
 
 **Waarom:** Zonder schema faalde elke 4.9-levering fail-closed, ook zonder PVG-regels (het extra SLR-veld viel voorbij de schemabreedte). Een sterfeit voor PVG vraagt een inhoudelijke keuze (koppeling aan inschrijving of diploma)
 
@@ -118,7 +118,9 @@ bouwt verder op de brondata.
 
 **Code:** `[PVG]` en `[SLR]` in `*_schema.toml`, `quality.check_slr_reconciliation`, `quality.controleer_dekking`
 
-**Issue:** #461, #462; het sterfeit wacht op #465
+**Besluit A1 (eigenaar, 2026-12-16, #465):** PVG krijgt geen sterfeit en blijft alleen in de brondata (`02-prepared`). Reden: er zijn geen echte PVG-leveringen voor augustus 2027 en de koppeling aan inschrijving of diploma (#464) is nog niet te onderbouwen. Een sterfeit komt pas bij echte leveringen vanaf 08-2027 en na #464; tot dan is de dekkingsverklaring in `quality.json` de vastlegging
+
+**Issue:** #461, #462, #465 (besluit A1)
 
 ### Posities buiten het PvE bewaren
 
