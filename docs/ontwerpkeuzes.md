@@ -118,7 +118,7 @@ bouwt verder op de brondata.
 
 **Code:** `[PVG]` en `[SLR]` in `*_schema.toml`, `quality.check_slr_reconciliation`, `quality.controleer_dekking`
 
-**Besluit A1 (eigenaar, 2026-12-16, #465):** PVG krijgt geen sterfeit en blijft alleen in de brondata (`02-prepared`). Reden: er zijn geen echte PVG-leveringen voor augustus 2027 en de koppeling aan inschrijving of diploma (#464) is nog niet te onderbouwen. Een sterfeit komt pas bij echte leveringen vanaf 08-2027 en na #464; tot dan is de dekkingsverklaring in `quality.json` de vastlegging
+**Besluit A1 (eigenaar, 2026-12-09, #465):** PVG krijgt geen sterfeit en blijft alleen in de brondata (`02-prepared`). Reden: er zijn geen echte PVG-leveringen voor augustus 2027 en de koppeling aan inschrijving of diploma (#464) is nog niet te onderbouwen. Een sterfeit komt pas bij echte leveringen vanaf 08-2027 en na #464; tot dan is de dekkingsverklaring in `quality.json` de vastlegging
 
 **Issue:** #461, #462, #465 (besluit A1)
 
