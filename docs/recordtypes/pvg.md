@@ -7,7 +7,7 @@ persoonsniveau, niet onder een diploma (`DIP`). Een levering volgens PvE 4.8.3 h
 !!! note "Alleen in de brondata"
     PVG-records staan in de brondata (`PVG.parquet` in `02-prepared`), met de persoons-identifiers
     gepseudonimiseerd tot `_persoon_id` zoals bij de andere recordtypes. Het analysemodel heeft nog geen
-    tabel voor praktijkverklaringen; die volgt na een besluit (#465). `quality.json` van de ster noemt
+    tabel voor praktijkverklaringen; dat is bewust (besluit A1, #465): pas bij echte leveringen vanaf 08-2027 en na #464. `quality.json` van de ster noemt
     PVG daarom in de dekking met een verklaring en zonder ernst. Het sluitrecord telt de records in
     `AantalPVG` ([SLR](slr.md)).
 
